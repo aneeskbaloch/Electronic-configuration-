@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electronic Configuration &amp; Bonding Visualizer</title>
+<meta name="description" content="Explore atoms, ions, molecules, electronic configuration and chemical bonding.">
+<style>
+:root{
+  --ink:#0b1736; --ink2:#14275a; --paper:#f3f6fb; --card:#ffffff; --line:#d9e1ef; --muted:#5a6785;
+  --proton:#e5484d; --neutron:#5469d4; --electron:#0a9fd0; --electron-hi:#19c3f0; --amber:#f2b134; --ok:#14866a; --bad:#c0322d;
+  --pos:#e8703a; --neg:#2f6fe0;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.5;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+code{background:rgba(255,255,255,.14);padding:1px 6px;border-radius:5px;font-size:.85em;cursor:pointer}
+
+.masthead{background:radial-gradient(1200px 400px at 80% -20%,#1d3a82 0,transparent 60%),var(--ink);color:#fff;padding:30px 0 22px}
+.masthead h1{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,4.6vw,2.9rem);margin:0 0 4px;letter-spacing:-.01em;line-height:1.12}
+.sub{margin:0 0 20px;color:#b9c6e8;font-size:1.05rem}
+.search{display:flex;gap:10px}
+.inputwrap{position:relative;flex:1}
+#q{width:100%;font-size:1.25rem;padding:15px 18px;border-radius:14px;border:2px solid transparent;background:#fff;color:var(--ink);font-family:var(--sans)}
+#q:focus{border-color:var(--amber);outline:none}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 14px 40px rgba(5,12,40,.35)}
+.suggest li{padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.suggest li[aria-selected="true"],.suggest li:hover{background:#e8f0ff}
+.suggest small{color:var(--muted)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;border-radius:11px;cursor:pointer;min-height:44px}
+.btn:hover{background:#eef3fc}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#2a1d00;padding:0 26px;font-size:1.1rem}
+.btn.primary:hover{background:#ffc552}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:.92rem}
+.btn.toggle[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:inherit;font-family:var(--serif);font-size:1.05rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 16px;cursor:pointer;min-height:40px}
+.chip:hover{background:rgba(255,255,255,.22)}
+.tips{font-size:.88rem;color:#9fb0da;align-items:center;margin-top:10px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px}
+.sel{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--muted)}
+.sel select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;min-height:44px;max-width:60vw}
+.msg{background:#fff4e5;border:1px solid #f1c27d;color:#6b4300;padding:12px 16px;border-radius:12px;margin:10px 0}
+.msg.err{background:#fdecea;border-color:#f0aaa4;color:#7a1c16}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.stage-card{background:var(--ink);border-radius:20px;color:#e8eefc;overflow:hidden;box-shadow:0 18px 50px rgba(11,23,54,.28)}
+.titlebar{padding:16px 20px 0}
+.spec-title{font-family:var(--serif);font-size:1.7rem;font-weight:600;line-height:1.15}
+.spec-sub{color:#9fb0da;font-size:.95rem;margin-top:2px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:12px 14px 0;scrollbar-width:thin;border-bottom:1px solid rgba(255,255,255,.1)}
+.tab{font:inherit;font-size:.95rem;white-space:nowrap;border:0;background:transparent;color:#a9b8de;padding:11px 14px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;border-bottom:3px solid transparent}
+.tab:hover{color:#fff}
+.tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--amber);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.controls .btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
+.controls .btn:hover{background:rgba(255,255,255,.18)}
+.speed{display:flex;gap:8px;align-items:center;font-size:.9rem;color:#b9c6e8;margin-left:auto}
+.speed input{width:120px;accent-color:var(--amber)}
+.speed span{min-width:48px}
+.stage-body{padding:4px 14px 14px;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:32px 32px}
+.stage-body svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.stage-body .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;margin-top:10px}
+.stage-body .panel h3{margin:0 0 6px;font-size:1rem;font-family:var(--serif)}
+.stage-body table{width:100%;border-collapse:collapse;font-size:.92rem}
+.stage-body th,.stage-body td{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.1);vertical-align:top}
+.stage-body th{color:#9fb0da;font-weight:600}
+.stage-body a,.stage-body .linkish{color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:#b9c6e8;padding:6px 4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.d-p{background:var(--proton)}.d-n{background:var(--neutron)}.d-e{background:var(--electron-hi)}.d-a{background:var(--amber)}
+.detail{padding:10px 16px 14px;min-height:56px;font-size:.95rem;color:#dbe5ff;border-top:1px solid rgba(255,255,255,.1)}
+.detail b{color:#fff}
+.pill{display:inline-block;font:inherit;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 14px;margin:2px 4px 2px 0;cursor:pointer;min-height:38px}
+.pill[aria-pressed="true"]{background:var(--amber);color:#2a1d00;border-color:var(--amber);font-weight:600}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-size:.92rem}
+.mini h4{margin:0 0 4px;font-family:var(--serif);font-size:1.05rem}
+.mini div{display:flex;justify-content:space-between;gap:10px}
+.mini span:first-child{color:#9fb0da}
+.cfg{font-family:var(--serif);font-size:1.5rem;line-height:1.6;word-spacing:.12em}
+.orbs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.orow{display:flex;align-items:center;gap:10px}
+.olab{width:36px;font-family:var(--serif);font-size:1.05rem;text-align:right;color:#cfe0ff}
+.obox{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:2px solid #7f95cf;border-radius:6px;font-size:1.05rem;letter-spacing:-3px;margin-right:2px;color:var(--electron-hi)}
+.obox.full{border-color:var(--electron-hi)}
+.shellbar{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:.92rem}
+.bar{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--electron-hi)}
+details{margin:8px 0}summary{cursor:pointer;color:#fff;font-weight:600}
+details p{margin:6px 0 2px;color:#cdd8f5}
+canvas.three{width:100%;height:auto;aspect-ratio:16/10;display:block;background:radial-gradient(circle at 50% 40%,#16295e,#0b1736);border-radius:12px;touch-action:none;cursor:grab}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:.9rem;color:#cdd8f5;min-height:40px}
+.bigtext{font-family:var(--serif);font-size:1.25rem}
+.ok{color:#58d6b0}.warn{color:#ffd37a}
+
+.side .card{position:sticky;top:12px}
+.facts h2,.card h2{font-family:var(--serif);font-size:1.25rem;margin:0 0 8px}
+dl.kv{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dl.kv dt{color:var(--muted);font-size:.9rem}
+dl.kv dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.fnote{font-size:.85rem;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.massin{width:70px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;text-align:right}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.below>.card:nth-child(n+3){grid-column:1/-1}
+.eqline{font-family:var(--serif);font-size:1.25rem;margin:4px 0}
+.list{margin:6px 0 0;padding-left:20px}
+.chk{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px}
+.chk li{font-size:.92rem}
+.chk b{color:var(--ok)}.chk .no b{color:var(--bad)}
+.chk small{color:var(--muted);display:block;margin-left:22px}
+.disclaimer{grid-column:1/-1;font-size:.88rem;color:var(--muted);border-left:4px solid var(--amber);padding:6px 12px;margin:0;background:#fff}
+.foot{color:var(--muted);font-size:.85rem;padding-top:16px;padding-bottom:30px}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.answers .a{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.answers .a small{display:block;color:var(--muted)}
+.ans{font-family:var(--serif);font-size:1.1rem;cursor:pointer}
+.ans.hidden{filter:blur(7px);user-select:none}
+.quiz .q{font-family:var(--serif);font-size:1.5rem;margin:6px 0 10px}
+.quiz .ansbox{background:#eef6ff;border-left:4px solid var(--electron);padding:10px 14px;border-radius:8px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;vertical-align:2px;margin-left:6px}
+.tag.pos{background:#fde3d6;color:#9a3a10}.tag.neg{background:#dbe7ff;color:#1c4aa3}.tag.neu{background:#e6ebf5;color:#44506b}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .side .card{position:static}
+  .below{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .wrap{padding:0 12px}
+  .search{flex-direction:column}
+  .btn.primary{min-height:50px}
+  .speed{margin-left:0;width:100%}
+  .speed input{flex:1}
+  .cols2{grid-template-columns:1fr}
+  .cfg{font-size:1.2rem}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gProton" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9b94"/><stop offset="1" stop-color="#d63a33"/></radialGradient>
+    <radialGradient id="gNeutron" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#a4b0ff"/><stop offset="1" stop-color="#4658cf"/></radialGradient>
+    <radialGradient id="gElectron" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#e6fbff"/><stop offset="0.45" stop-color="#3fd4f5"/><stop offset="1" stop-color="#0a8fc0"/></radialGradient>
+    <radialGradient id="gAmber" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff0c4"/><stop offset="0.5" stop-color="#f6b93b"/><stop offset="1" stop-color="#c47f0a"/></radialGradient>
+    <radialGradient id="gViolet" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#e8d7ff"/><stop offset="0.5" stop-color="#a77bf0"/><stop offset="1" stop-color="#6c3fc4"/></radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+</svg>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1>Electronic Configuration &amp; Bonding Visualizer</h1>
+    <p class="sub">Explore atoms, ions, molecules, electronic configuration and chemical bonding</p>
+    <form id="searchForm" class="search" autocomplete="off" role="search">
+      <div class="inputwrap">
+        <label for="q" class="vh">Enter element, ion, molecule or compound</label>
+        <input id="q" type="text" inputmode="text" placeholder="Enter element, ion, molecule or compound" aria-autocomplete="list" aria-controls="suggest" autocapitalize="off" spellcheck="false">
+        <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+      </div>
+      <button id="go" type="submit" class="btn primary">Visualize</button>
+    </form>
+    <div class="chips" id="chips" aria-label="Quick examples"></div>
+    <div class="chips tips">Try <code>Na+</code> <code>Cl-</code> <code>Mg2+</code> <code>Ca(OH)2</code> <code>Al2(SO4)3</code> <code>SO4 2-</code> <code>26</code> <code>sodium</code></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <label class="sel">More examples
+      <select id="examples" aria-label="More examples"></select>
+    </label>
+    <button id="teacherBtn" class="btn toggle" aria-pressed="false">Teacher mode</button>
+    <button id="quizBtn" class="btn toggle" aria-pressed="false">Quiz mode</button>
+  </div>
+
+  <div id="msg" class="msg" role="alert" hidden></div>
+
+  <section id="quizCard" class="card quiz" hidden></section>
+
+  <div id="result" hidden>
+    <div class="layout">
+      <section class="stage-card" aria-label="Visualization">
+        <div class="titlebar">
+          <div><div id="specTitle" class="spec-title"></div><div id="specSub" class="spec-sub"></div></div>
+        </div>
+        <div id="tabs" class="tabs" role="tablist"></div>
+        <div id="controls" class="controls">
+          <button class="btn sm" id="bPlay" aria-label="Play">▶ Play</button>
+          <button class="btn sm" id="bPause" aria-label="Pause">⏸ Pause</button>
+          <button class="btn sm" id="bReset" aria-label="Reset animation">↻ Reset</button>
+          <label class="speed">Speed <input id="speed" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Animation speed"><span id="speedLbl">Normal</span></label>
+        </div>
+        <div id="stageBody" class="stage-body"></div>
+        <div id="detail" class="detail" aria-live="polite"></div>
+      </section>
+      <aside class="side">
+        <section class="card" id="facts"></section>
+      </aside>
+    </div>
+    <div class="below">
+      <section class="card" id="eqCard"></section>
+      <section class="card" id="explCard"></section>
+      <section class="card" id="teacherCard" hidden></section>
+      <section class="card" id="validCard"></section>
+      <p class="disclaimer">Bohr shell diagrams are simplified representations used for learning. Modern chemistry describes electrons using orbitals and probability distributions. The shell visualization is provided as an educational model.</p>
+    </div>
+  </div>
+</main>
+<footer class="wrap foot">Runs entirely in your browser — no data leaves this page.</footer>
+
+<script>
+/* chemistry.js — pure chemistry engine (no DOM). Loaded before script.js. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Chem = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+
+/* ================= helpers ================= */
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUBD = '₀₁₂₃₄₅₆₇₈₉';
+const sup = s => String(s).replace(/[0-9]/g, d => SUPD[d]).replace(/\+/g, '⁺').replace(/-/g, '⁻');
+const sub = s => String(s).replace(/[0-9]/g, d => SUBD[d]);
+const chargeText = q => { if (!q) return ''; const m = Math.abs(q); return sup((m === 1 ? '' : m) + (q > 0 ? '+' : '-')); };
+const signed = q => (q > 0 ? '+' : q < 0 ? '−' : '') + Math.abs(q);
+const fmtFormula = t => String(t).replace(/([A-Za-z\)\]])(\d+)/g, (m, a, d) => a + sub(d));
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+class ChemError extends Error {}
+
+/* ================= element data ================= */
+const RAW = [
+['H','Hydrogen',1.008,2.20],['He','Helium',4.0026,null],['Li','Lithium',6.94,0.98],['Be','Beryllium',9.0122,1.57],['B','Boron',10.81,2.04],
+['C','Carbon',12.011,2.55],['N','Nitrogen',14.007,3.04],['O','Oxygen',15.999,3.44],['F','Fluorine',18.998,3.98],['Ne','Neon',20.180,null],
+['Na','Sodium',22.990,0.93],['Mg','Magnesium',24.305,1.31],['Al','Aluminium',26.982,1.61],['Si','Silicon',28.085,1.90],['P','Phosphorus',30.974,2.19],
+['S','Sulfur',32.06,2.58],['Cl','Chlorine',35.45,3.16],['Ar','Argon',39.948,null],['K','Potassium',39.098,0.82],['Ca','Calcium',40.078,1.00],
+['Sc','Scandium',44.956,1.36],['Ti','Titanium',47.867,1.54],['V','Vanadium',50.942,1.63],['Cr','Chromium',51.996,1.66],['Mn','Manganese',54.938,1.55],
+['Fe','Iron',55.845,1.83],['Co','Cobalt',58.933,1.88],['Ni','Nickel',58.693,1.91],['Cu','Copper',63.546,1.90],['Zn','Zinc',65.38,1.65],
+['Ga','Gallium',69.723,1.81],['Ge','Germanium',72.630,2.01],['As','Arsenic',74.922,2.18],['Se','Selenium',78.971,2.55],['Br','Bromine',79.904,2.96],
+['Kr','Krypton',83.798,3.00],['Rb','Rubidium',85.468,0.82],['Sr','Strontium',87.62,0.95],['Y','Yttrium',88.906,1.22],['Zr','Zirconium',91.224,1.33],
+['Nb','Niobium',92.906,1.6],['Mo','Molybdenum',95.95,2.16],['Tc','Technetium',98,1.9],['Ru','Ruthenium',101.07,2.2],['Rh','Rhodium',102.91,2.28],
+['Pd','Palladium',106.42,2.20],['Ag','Silver',107.87,1.93],['Cd','Cadmium',112.41,1.69],['In','Indium',114.82,1.78],['Sn','Tin',118.71,1.96],
+['Sb','Antimony',121.76,2.05],['Te','Tellurium',127.60,2.1],['I','Iodine',126.90,2.66],['Xe','Xenon',131.29,2.6],['Cs','Caesium',132.91,0.79],
+['Ba','Barium',137.33,0.89],['La','Lanthanum',138.91,1.10],['Ce','Cerium',140.12,1.12],['Pr','Praseodymium',140.91,1.13],['Nd','Neodymium',144.24,1.14],
+['Pm','Promethium',145,1.13],['Sm','Samarium',150.36,1.17],['Eu','Europium',151.96,1.2],['Gd','Gadolinium',157.25,1.2],['Tb','Terbium',158.93,1.1],
+['Dy','Dysprosium',162.50,1.22],['Ho','Holmium',164.93,1.23],['Er','Erbium',167.26,1.24],['Tm','Thulium',168.93,1.25],['Yb','Ytterbium',173.05,1.1],
+['Lu','Lutetium',174.97,1.27],['Hf','Hafnium',178.49,1.3],['Ta','Tantalum',180.95,1.5],['W','Tungsten',183.84,2.36],['Re','Rhenium',186.21,1.9],
+['Os','Osmium',190.23,2.2],['Ir','Iridium',192.22,2.20],['Pt','Platinum',195.08,2.28],['Au','Gold',196.97,2.54],['Hg','Mercury',200.59,2.00],
+['Tl','Thallium',204.38,1.62],['Pb','Lead',207.2,1.87],['Bi','Bismuth',208.98,2.02],['Po','Polonium',209,2.0],['At','Astatine',210,2.2],
+['Rn','Radon',222,2.2],['Fr','Francium',223,0.7],['Ra','Radium',226,0.9],['Ac','Actinium',227,1.1],['Th','Thorium',232.04,1.3],
+['Pa','Protactinium',231.04,1.5],['U','Uranium',238.03,1.38],['Np','Neptunium',237,1.36],['Pu','Plutonium',244,1.28],['Am','Americium',243,1.13],
+['Cm','Curium',247,1.28],['Bk','Berkelium',247,1.3],['Cf','Californium',251,1.3],['Es','Einsteinium',252,1.3],['Fm','Fermium',257,1.3],
+['Md','Mendelevium',258,1.3],['No','Nobelium',259,1.3],['Lr','Lawrencium',266,null],['Rf','Rutherfordium',267,null],['Db','Dubnium',268,null],
+['Sg','Seaborgium',269,null],['Bh','Bohrium',270,null],['Hs','Hassium',277,null],['Mt','Meitnerium',278,null],['Ds','Darmstadtium',281,null],
+['Rg','Roentgenium',282,null],['Cn','Copernicium',285,null],['Nh','Nihonium',286,null],['Fl','Flerovium',289,null],['Mc','Moscovium',290,null],
+['Lv','Livermorium',293,null],['Ts','Tennessine',294,null],['Og','Oganesson',294,null]
+];
+
+const NOBLE_Z = [2, 10, 18, 36, 54, 86, 118];
+const POST_TRANS = new Set(['Al','Ga','In','Sn','Tl','Pb','Bi','Po','Nh','Fl','Mc','Lv']);
+const METALLOIDS = new Set(['B','Si','Ge','As','Sb','Te']);
+const OTHER_NONMETALS = new Set(['H','C','N','O','P','S','Se']);
+
+function placement(Z) {
+  const period = Z <= 2 ? 1 : Z <= 10 ? 2 : Z <= 18 ? 3 : Z <= 36 ? 4 : Z <= 54 ? 5 : Z <= 86 ? 6 : 7;
+  const starts = {1:1,2:3,3:11,4:19,5:37,6:55,7:87};
+  const off = Z - starts[period];
+  let group;
+  if (period === 1) group = Z === 1 ? 1 : 18;
+  else if (period <= 3) group = off < 2 ? off + 1 : off + 11;
+  else if (period <= 5) group = off + 1;
+  else group = off < 2 ? off + 1 : (off <= 15 ? null : (off === 16 ? 3 : off - 13));
+  let block;
+  if (group === null) block = 'f'; else if (group <= 2) block = 's'; else if (group <= 12) block = 'd'; else block = 'p';
+  if (Z === 2) block = 's';
+  return { period, group, block };
+}
+function categoryOf(Z, sym, pl) {
+  if (Z >= 57 && Z <= 71) return 'Lanthanide';
+  if (Z >= 89 && Z <= 103) return 'Actinide';
+  if (METALLOIDS.has(sym)) return 'Metalloid';
+  if (OTHER_NONMETALS.has(sym)) return 'Reactive nonmetal';
+  if (POST_TRANS.has(sym)) return 'Post-transition metal';
+  if (pl.group === 1) return 'Alkali metal';
+  if (pl.group === 2) return 'Alkaline earth metal';
+  if (pl.group === 17) return 'Halogen';
+  if (pl.group === 18) return 'Noble gas';
+  return 'Transition metal';
+}
+const METAL_CATS = new Set(['Alkali metal','Alkaline earth metal','Transition metal','Lanthanide','Actinide','Post-transition metal']);
+const BEHAVIOR = {
+  'Alkali metal': 'Loses 1 electron to form M⁺ in ionic compounds; metallic bonding in the pure metal.',
+  'Alkaline earth metal': 'Loses 2 electrons to form M²⁺ in ionic compounds; metallic bonding in the pure metal.',
+  'Halogen': 'Gains 1 electron to form X⁻ in ionic compounds, or shares one pair in covalent bonds (X₂, HX).',
+  'Noble gas': 'Full outer shell: exists as single atoms and is very unreactive.',
+  'Transition metal': 'Metallic bonding; variable oxidation states; forms many coloured ionic and complex compounds.',
+  'Lanthanide': 'Metallic bonding; almost always forms M³⁺ ions.',
+  'Actinide': 'Radioactive metals; metallic bonding; several oxidation states.',
+  'Post-transition metal': 'Metallic bonding; forms cations; compounds often have some covalent character.',
+  'Metalloid': 'Intermediate properties; mostly forms covalent bonds (semiconductors).',
+  'Reactive nonmetal': 'Mostly forms covalent bonds by sharing electrons; can gain electrons with metals.'
+};
+const ELEMENTS = RAW.map((r, i) => {
+  const Z = i + 1, pl = placement(Z);
+  const category = categoryOf(Z, r[0], pl);
+  return { Z, symbol: r[0], name: r[1], mass: r[2], en: r[3], period: pl.period, group: pl.group, block: pl.block,
+    category, type: METAL_CATS.has(category) ? 'metal' : (category === 'Metalloid' ? 'metalloid' : 'nonmetal'),
+    isMetal: METAL_CATS.has(category), predicted: Z >= 104, bonding: BEHAVIOR[category] || '' };
+});
+const BY_SYMBOL = {}; ELEMENTS.forEach(e => BY_SYMBOL[e.symbol] = e);
+const NAME_TO_Z = {}; ELEMENTS.forEach(e => NAME_TO_Z[e.name.toLowerCase()] = e.Z);
+Object.assign(NAME_TO_Z, { aluminum: 13, cesium: 55, sulphur: 16 });
+
+/* oxidation states / ions / valency */
+const OX = {H:[1,-1],He:[0],Li:[1],Be:[2],B:[3],C:[4,2,-4],N:[-3,3,5],O:[-2],F:[-1],Ne:[0],Na:[1],Mg:[2],Al:[3],Si:[4,-4],P:[-3,3,5],S:[-2,4,6],Cl:[-1,1,3,5,7],Ar:[0],K:[1],Ca:[2],Sc:[3],Ti:[4,3],V:[5,4,3,2],Cr:[3,6,2],Mn:[2,4,7],Fe:[2,3],Co:[2,3],Ni:[2],Cu:[1,2],Zn:[2],Ga:[3],Ge:[4,2],As:[-3,3,5],Se:[-2,4,6],Br:[-1,1,3,5,7],Kr:[0,2],Rb:[1],Sr:[2],Y:[3],Zr:[4],Nb:[5,3],Mo:[6,4],Tc:[7,4],Ru:[3,4],Rh:[3],Pd:[2,4],Ag:[1],Cd:[2],In:[3],Sn:[2,4],Sb:[-3,3,5],Te:[-2,4,6],I:[-1,1,5,7],Xe:[0,2,4,6],Cs:[1],Ba:[2],Ce:[3,4],Eu:[2,3],Sm:[2,3],Yb:[2,3],Hf:[4],Ta:[5],W:[6,4],Re:[7,4],Os:[4,8],Ir:[3,4],Pt:[2,4],Au:[1,3],Hg:[2,1],Tl:[1,3],Pb:[2,4],Bi:[3,5],Po:[2,4],At:[-1],Rn:[0],Fr:[1],Ra:[2],Ac:[3],Th:[4],Pa:[5],U:[6,4],Np:[5],Pu:[4,3],Am:[3],Cm:[3]};
+const IONC = {H:[1,-1],Sc:[3],Ti:[4,3],V:[3,2],Cr:[3,2],Mn:[2],Fe:[2,3],Co:[2,3],Ni:[2],Cu:[1,2],Zn:[2],Ag:[1],Cd:[2],Au:[1,3],Hg:[2],Pt:[2,4],Pd:[2],Sn:[2,4],Pb:[2,4],Tl:[1,3],Bi:[3],Sb:[3],Y:[3],Zr:[4],Ga:[3],In:[3],Al:[3],Be:[2],N:[-3],P:[-3],O:[-2],S:[-2],Se:[-2],Te:[-2],F:[-1],Cl:[-1],Br:[-1],I:[-1],At:[-1],Ce:[3,4],Eu:[3,2],Yb:[3,2],Sm:[3,2],Th:[4],U:[4,6],Mo:[],W:[],Nb:[],Ta:[],Re:[],Os:[],Ru:[],Rh:[3],Ir:[3],Tc:[],Hf:[4],Ge:[],Si:[],C:[],B:[],As:[]};
+const VAL = {H:[[1],[]],He:[[0],[]],Ne:[[0],[]],Ar:[[0],[]],Kr:[[0],[]],Xe:[[0],[]],N:[[3],[5]],P:[[3],[5]],S:[[2],[4,6]],Cl:[[1],[3,5,7]],Br:[[1],[3,5,7]],I:[[1],[3,5,7]],C:[[4],[2]],Fe:[[2,3],[]],Cu:[[1,2],[]],Au:[[1,3],[]],Hg:[[2,1],[]],Sn:[[2,4],[]],Pb:[[2,4],[]],Mn:[[2,4,7],[]],Cr:[[2,3,6],[]],Co:[[2,3],[]]};
+function oxidationStates(Z) {
+  const e = ELEMENTS[Z - 1];
+  if (OX[e.symbol]) return OX[e.symbol].slice();
+  if (e.category === 'Lanthanide' || e.category === 'Actinide') return [3];
+  if (e.group === 1) return [1]; if (e.group === 2) return [2];
+  return [];
+}
+function commonIons(Z) {
+  const e = ELEMENTS[Z - 1];
+  if (IONC[e.symbol]) return IONC[e.symbol].slice();
+  if (e.group === 1) return [1]; if (e.group === 2) return [2];
+  if (e.category === 'Lanthanide' || e.category === 'Actinide') return [3];
+  return [];
+}
+function mainValence(sym) {
+  const e = BY_SYMBOL[sym]; if (!e) return null;
+  if (e.block === 's' || e.block === 'p') return (e.Z === 2) ? 2 : (e.group <= 2 ? e.group : e.group - 10);
+  return null;
+}
+function commonValency(Z) {
+  const e = ELEMENTS[Z - 1];
+  if (VAL[e.symbol]) return { primary: VAL[e.symbol][0].slice(), other: VAL[e.symbol][1].slice() };
+  const mv = mainValence(e.symbol);
+  if (mv !== null) return { primary: [mv <= 4 ? mv : 8 - mv], other: [] };
+  const ox = oxidationStates(Z).filter(x => x > 0);
+  return { primary: ox.slice(0, 3), other: [] };
+}
+
+/* ================= electron configuration ================= */
+const ORDER = ['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p'];
+const LCAP = { s: 2, p: 6, d: 10, f: 14 }, LNUM = { s: 0, p: 1, d: 2, f: 3 };
+const EXC = {24:{'4s':1,'3d':5},29:{'4s':1,'3d':10},41:{'5s':1,'4d':4},42:{'5s':1,'4d':5},44:{'5s':1,'4d':7},45:{'5s':1,'4d':8},46:{'5s':0,'4d':10},47:{'5s':1,'4d':10},57:{'4f':0,'5d':1},58:{'4f':1,'5d':1},64:{'4f':7,'5d':1},78:{'6s':1,'5d':9},79:{'6s':1,'5d':10},89:{'5f':0,'6d':1},90:{'5f':0,'6d':2},91:{'5f':2,'6d':1},92:{'5f':3,'6d':1},93:{'5f':4,'6d':1},96:{'5f':7,'6d':1},103:{'6d':0,'7p':1}};
+const subKey = o => +o[0] * 10 + LNUM[o[1]];
+const SHELL_LETTERS = ['K','L','M','N','O','P','Q'];
+
+function baseOccupancy(Z) {
+  let left = Z; const occ = {};
+  for (const o of ORDER) {
+    const k = Math.min(LCAP[o[1]], left);
+    if (k > 0) occ[o] = k;
+    left -= k; if (!left) break;
+  }
+  const ex = EXC[Z];
+  if (ex) for (const k in ex) { if (ex[k]) occ[k] = ex[k]; else delete occ[k]; }
+  return occ;
+}
+function ionOccupancy(Z, q) {
+  const occ = Object.assign({}, baseOccupancy(Z));
+  if (q > 0) {
+    let rem = q;
+    for (const k of Object.keys(occ).sort((a, b) => subKey(b) - subKey(a))) {
+      if (!rem) break;
+      const t = Math.min(rem, occ[k]); occ[k] -= t; rem -= t; if (!occ[k]) delete occ[k];
+    }
+    if (rem > 0) return null;
+  } else if (q < 0) {
+    let add = -q;
+    for (const o of ORDER) {
+      const cap = LCAP[o[1]], cur = occ[o] || 0;
+      if (cur < cap && add > 0) { const t = Math.min(cap - cur, add); occ[o] = cur + t; add -= t; }
+      if (!add) break;
+    }
+    if (add > 0) return null;
+  }
+  return occ;
+}
+const sortedSubs = occ => Object.keys(occ).sort((a, b) => subKey(a) - subKey(b));
+function configStrings(occ) {
+  const subs = sortedSubs(occ);
+  const total = subs.reduce((s, k) => s + occ[k], 0);
+  if (!total) return { full: 'no electrons (bare nucleus)', short: 'no electrons', subs };
+  const full = subs.map(k => k + sup(occ[k])).join(' ');
+  let short = full;
+  for (let i = NOBLE_Z.length - 2; i >= 0; i--) {
+    const zc = NOBLE_Z[i]; if (zc > total) continue;
+    const co = baseOccupancy(zc);
+    if (Object.keys(co).every(k => occ[k] === co[k])) {
+      const rest = subs.filter(k => !(k in co));
+      short = '[' + ELEMENTS[zc - 1].symbol + ']' + (rest.length ? ' ' + rest.map(k => k + sup(occ[k])).join(' ') : '');
+      break;
+    }
+  }
+  return { full, short, subs };
+}
+function shellDistribution(occ) {
+  const d = [0,0,0,0,0,0,0];
+  for (const k in occ) d[+k[0] - 1] += occ[k];
+  while (d.length && d[d.length - 1] === 0) d.pop();
+  return d;
+}
+function orbitalBoxes(occ) {
+  return sortedSubs(occ).map(k => {
+    const n = LCAP[k[1]] / 2, c = occ[k], boxes = [];
+    for (let i = 0; i < n; i++) boxes.push({ up: i < c, down: false });
+    for (let i = 0; i < n && c > n + i; i++) boxes[i].down = true;
+    return { sub: k, count: c, boxes };
+  });
+}
+function shellLabels(occ, n) {
+  const out = [];
+  sortedSubs(occ).filter(k => +k[0] === n).forEach(k => { for (let i = 0; i < occ[k]; i++) out.push(k); });
+  return out;
+}
+function speciesData(Z, q) {
+  const el = ELEMENTS[Z - 1], electrons = Z - q;
+  if (electrons < 0) return null;
+  const occ = ionOccupancy(Z, q); if (!occ) return null;
+  const cs = configStrings(occ), shells = shellDistribution(occ);
+  const iso = NOBLE_Z.indexOf(electrons) >= 0 && electrons !== Z ? ELEMENTS[electrons - 1].symbol : null;
+  return { Z, el, charge: q, protons: Z, electrons, occ, config: cs, shells, boxes: orbitalBoxes(occ),
+    outer: shells.length ? shells[shells.length - 1] : 0, isoelectronic: iso,
+    type: q > 0 ? 'Cation' : q < 0 ? 'Anion' : 'Neutral atom', label: el.symbol + chargeText(q) };
+}
+function valenceInfo(Z) {
+  const e = ELEMENTS[Z - 1], occ = baseOccupancy(Z);
+  if (e.block === 's' || e.block === 'p') {
+    let c = 0; for (const k in occ) if (+k[0] === e.period && (k[1] === 's' || k[1] === 'p')) c += occ[k];
+    return { main: true, count: c, text: String(c) };
+  }
+  if (e.block === 'd') {
+    const s = occ[e.period + 's'] || 0, d = occ[(e.period - 1) + 'd'] || 0;
+    return { main: false, kind: 'transition', count: s, dCount: d,
+      text: 'variable (' + s + ' in outer s orbital + ' + d + ' in (n−1)d)',
+      note: 'Transition metals use their outer s electrons and some (n−1)d electrons, so the simple "valence = outer electrons" rule of main-group elements does not apply. Their oxidation states vary.' };
+  }
+  return { main: false, kind: 'inner', count: null, text: 'variable (f-block)',
+    note: 'Lanthanides and actinides involve (n−2)f, (n−1)d and ns electrons; they are best described by oxidation states (usually +3).' };
+}
+function neutronEstimate(Z, A) { return A - Z; }
+const MOST_ABUNDANT = {H:1,He:4,Li:7,Be:9,B:11,C:12,N:14,O:16,F:19,Ne:20,Na:23,Mg:24,Al:27,Si:28,P:31,S:32,Cl:35,Ar:40,K:39,Ca:40,Fe:56,Cu:63,Zn:64,Ag:107,Au:197};
+const defaultMassNumber = Z => MOST_ABUNDANT[ELEMENTS[Z - 1].symbol] || Math.round(ELEMENTS[Z - 1].mass);
+
+/* ================= parsing ================= */
+const SUPMAP = {'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁺':'+','⁻':'-'};
+function normalize(raw) {
+  let s = String(raw).trim();
+  s = s.replace(/[−–—]/g, '-');
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, m => '^' + [...m].map(c => SUPMAP[c]).join(''));
+  s = s.replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080));
+  return s.replace(/\s+/g, '');
+}
+function parseFormula(s) {
+  let i = 0;
+  const readNum = () => { const j = i; while (i < s.length && /[0-9]/.test(s[i])) i++; return i > j ? parseInt(s.slice(j, i), 10) : 1; };
+  function seq(close) {
+    const items = [];
+    while (i < s.length) {
+      const c = s[i];
+      if (c === '(' || c === '[' || c === '{') {
+        const start = i; i++;
+        const inner = seq(c === '(' ? ')' : c === '[' ? ']' : '}');
+        if (s[i] !== (c === '(' ? ')' : c === '[' ? ']' : '}')) throw new ChemError('Unbalanced brackets');
+        i++;
+        const m = readNum();
+        items.push({ type: 'group', atoms: inner.atoms, count: m, text: s.slice(start, i) });
+      } else if (/[A-Z]/.test(c)) {
+        let sym = c; i++;
+        if (i < s.length && /[a-z]/.test(s[i])) { sym += s[i]; i++; }
+        if (!BY_SYMBOL[sym]) throw new ChemError('Unknown element ' + sym);
+        const m = readNum(); if (m < 1) throw new ChemError('Bad subscript');
+        items.push({ type: 'el', sym, count: m });
+      } else if (close && (c === ')' || c === ']' || c === '}')) break;
+      else throw new ChemError('Unexpected character ' + c);
+    }
+    const atoms = {};
+    items.forEach(it => {
+      if (it.type === 'el') atoms[it.sym] = (atoms[it.sym] || 0) + it.count;
+      else for (const k in it.atoms) atoms[k] = (atoms[k] || 0) + it.atoms[k] * it.count;
+    });
+    return { items, atoms };
+  }
+  if (!s) throw new ChemError('Empty formula');
+  const r = seq(null);
+  if (i < s.length) throw new ChemError('Unbalanced brackets');
+  return { items: r.items, atoms: r.atoms, text: s };
+}
+const canon = atoms => Object.keys(atoms).sort().map(k => k + (atoms[k] > 1 ? atoms[k] : '')).join('');
+
+const POLY_RAW = [['NH4',1,'ammonium'],['H3O',1,'hydronium'],['OH',-1,'hydroxide'],['NO3',-1,'nitrate'],['NO2',-1,'nitrite'],['SO4',-2,'sulfate'],['SO3',-2,'sulfite'],['CO3',-2,'carbonate'],['HCO3',-1,'hydrogencarbonate'],['HSO4',-1,'hydrogensulfate'],['HSO3',-1,'hydrogensulfite'],['PO4',-3,'phosphate'],['HPO4',-2,'hydrogenphosphate'],['H2PO4',-1,'dihydrogenphosphate'],['CN',-1,'cyanide'],['SCN',-1,'thiocyanate'],['ClO',-1,'hypochlorite'],['ClO2',-1,'chlorite'],['ClO3',-1,'chlorate'],['ClO4',-1,'perchlorate'],['MnO4',-1,'permanganate'],['CrO4',-2,'chromate'],['Cr2O7',-2,'dichromate'],['C2H3O2',-1,'acetate'],['O2',-2,'peroxide'],['S2O3',-2,'thiosulfate'],['BrO3',-1,'bromate'],['IO3',-1,'iodate']];
+const POLY = {}; POLY_RAW.forEach(p => { const at = parseFormula(p[0]).atoms; POLY[canon(at) + '|' + p[1]] = { f: p[0], charge: p[1], name: p[2], atoms: at }; });
+const polyKnown = (body, q) => { try { return !!POLY[canon(parseFormula(body).atoms) + '|' + q]; } catch (e) { return false; } };
+const polyByAtoms = at => { for (const k in POLY) if (k.split('|')[0] === canon(at)) return POLY[k]; return null; };
+
+function splitCharge(s) {
+  let m; const sg = c => c === '+' ? 1 : -1;
+  if ((m = s.match(/^(.+?)\^(\d*)([+-])$/))) return { body: m[1], charge: sg(m[3]) * (m[2] ? +m[2] : 1) };
+  if ((m = s.match(/^(.+?)\^([+-])(\d*)$/))) return { body: m[1], charge: sg(m[2]) * (m[3] ? +m[3] : 1) };
+  if ((m = s.match(/^(.+?)[\[\{\(](\d*)([+-])[\]\}\)]$/))) return { body: m[1], charge: sg(m[3]) * (m[2] ? +m[2] : 1) };
+  if ((m = s.match(/^(.*[A-Za-z\)\]\}])([+-])(\d+)$/))) return { body: m[1], charge: sg(m[2]) * +m[3] };
+  if ((m = s.match(/^(.*?)([+-]+)$/)) && m[1] && new Set(m[2]).size === 1) {
+    const k = m[2].length, sign = sg(m[2][0]), body = m[1];
+    if (k > 1) return { body, charge: sign * k };
+    const md = body.match(/^(.*?)(\d+)$/);
+    if (!md) return { body, charge: sign };
+    if (polyKnown(body, sign)) return { body, charge: sign };
+    const last = body.slice(-1), rest = body.slice(0, -1);
+    if (rest && polyKnown(rest, sign * +last)) return { body: rest, charge: sign * +last };
+    const mono = body.match(/^([A-Z][a-z]?)(\d+)$/);
+    if (mono && BY_SYMBOL[mono[1]]) return { body: mono[1], charge: sign * +mono[2] };
+    return { body, charge: sign };
+  }
+  return { body: s, charge: 0 };
+}
+
+const COMPOUND_NAMES = {
+  'water':'H2O','sodium chloride':'NaCl','table salt':'NaCl','magnesium chloride':'MgCl2','calcium chloride':'CaCl2','carbon dioxide':'CO2',
+  'ammonia':'NH3','methane':'CH4','oxygen gas':'O2','oxygen molecule':'O2','nitrogen gas':'N2','nitrogen molecule':'N2','hydrogen gas':'H2','chlorine gas':'Cl2',
+  'hydrogen chloride':'HCl','calcium oxide':'CaO','aluminium oxide':'Al2O3','aluminum oxide':'Al2O3','magnesium oxide':'MgO','sodium oxide':'Na2O',
+  'sodium hydroxide':'NaOH','calcium hydroxide':'Ca(OH)2','sulfuric acid':'H2SO4','sulfur dioxide':'SO2','sulfur trioxide':'SO3','potassium bromide':'KBr',
+  'sodium sulfide':'Na2S','boron trifluoride':'BF3','hydrogen peroxide':'H2O2','ethene':'C2H4','ethyne':'C2H2','ethane':'C2H6','ammonium':'NH4+',
+  'hydroxide':'OH-','nitrate':'NO3-','carbonate':'CO3 2-','sulfate':'SO4 2-','cyanide':'CN-','sodium sulfate':'Na2SO4','calcium carbonate':'CaCO3','aluminium sulfate':'Al2(SO4)3'
+};
+
+/* ================= Lewis structures ================= */
+const NO_EXPAND_OK = new Set(['B','Be','Li','Al']); // allowed to stay electron-deficient
+const OXO_RAW = [['HNO3',0],['HNO2',0],['H2SO4',0],['H2SO3',0],['H3PO4',0],['H2CO3',0],['HClO',0],['HClO2',0],['HClO3',0],['HClO4',0],['HBrO',0],['HBrO3',0],['HIO3',0],['HIO4',0],['H3BO3',0],['HCO3',-1],['HSO4',-1],['HSO3',-1],['HPO4',-2],['H2PO4',-1],['H3O',1],['OH',-1],['NH4',1]];
+const OXO_OK = new Set(OXO_RAW.map(r => canon(parseFormula(r[0]).atoms) + '|' + r[1]));
+const NETWORK = { 'O2Si': 'SiO₂ is really a giant covalent (network) solid; the structure shown is only the repeating-unit formula, not a discrete molecule.', 'CSi': 'SiC is a giant covalent (network) solid, not made of discrete molecules.' };
+const ELEMENT_RINGS = new Set(['P4', 'S8']);
+
+function xyz_ethane() {
+  const L = 1.09, c = -0.3338, s = 0.9426, out = [[-0.77,0,0],[0.77,0,0]];
+  [90,210,330].forEach(p => { const r = p * Math.PI / 180; out.push([-0.77 + L*c, L*s*Math.cos(r), L*s*Math.sin(r)]); });
+  [270,30,150].forEach(p => { const r = p * Math.PI / 180; out.push([0.77 - L*c, L*s*Math.cos(r), L*s*Math.sin(r)]); });
+  return out;
+}
+const LIB = {
+  'H2O2|0': { atoms:['O','O','H','H'], bonds:[[0,1],[0,2],[1,3]], xy:[[-.55,0],[.55,0],[-1.5,-.7],[1.5,.7]],
+    xyz:[[-.735,0,0],[.735,0,0],[-.902,.946,0],[.902,-.339,.882]], geom:{ name:'Bent at each O (non-planar, skewed)', angle:'H–O–O ≈ 100°' } },
+  'C2H2|0': { atoms:['C','C','H','H'], bonds:[[0,1],[0,2],[1,3]], xy:[[-.65,0],[.65,0],[-2,0],[2,0]],
+    xyz:[[-.6,0,0],[.6,0,0],[-1.66,0,0],[1.66,0,0]], geom:{ name:'Linear at each carbon', angle:'H–C≡C = 180°' } },
+  'C2H4|0': { atoms:['C','C','H','H','H','H'], bonds:[[0,1],[0,2],[0,3],[1,4],[1,5]], xy:[[-.65,0],[.65,0],[-1.35,-.95],[-1.35,.95],[1.35,-.95],[1.35,.95]],
+    xyz:[[-.67,0,0],[.67,0,0],[-1.24,.92,0],[-1.24,-.92,0],[1.24,.92,0],[1.24,-.92,0]], geom:{ name:'Trigonal planar at each carbon', angle:'H–C–H ≈ 117°, H–C=C ≈ 121°' } },
+  'C2H6|0': { atoms:['C','C','H','H','H','H','H','H'], bonds:[[0,1],[0,2],[0,3],[0,4],[1,5],[1,6],[1,7]],
+    xy:[[-.7,0],[.7,0],[-1.7,0],[-.7,-1],[-.7,1],[1.7,0],[.7,-1],[.7,1]], xyz:xyz_ethane(), geom:{ name:'Tetrahedral at each carbon', angle:'≈ 109.5°' } }
+};
+
+const hasHNeighbor = (L, j) => L.atoms[j].sym === 'O' && L.bonds.some(b => (b.a === j && L.atoms[b.b].sym === 'H') || (b.b === j && L.atoms[b.a].sym === 'H'));
+const period = sym => BY_SYMBOL[sym].period;
+
+function completeLewis(atoms, bonds, charge) {
+  const n = atoms.length;
+  const V = atoms.map(a => mainValence(a.sym));
+  const total = V.reduce((a, b) => a + b, 0) - charge;
+  if (total < 0) return { error: 'Not enough electrons for this charge.' };
+  if (total % 2) return { error: 'This species has an odd number of valence electrons (a free radical), so a structure with all electrons paired is not possible. Advanced Lewis structure generation is not available for it yet.', radical: true };
+  const L = { atoms: atoms.map((a, i) => ({ sym: a.sym, idx: i, V: V[i], lp: 0 })), bonds: bonds.map(b => ({ a: b.a, b: b.b, order: 1 })), total, charge };
+  const bs = i => L.bonds.reduce((s, b) => s + ((b.a === i || b.b === i) ? b.order : 0), 0);
+  const cnt = i => 2 * (L.atoms[i].lp + bs(i));
+  const target = i => (L.atoms[i].sym === 'H' || L.atoms[i].sym === 'He') ? 2 : 8;
+  const fc = i => V[i] - (2 * L.atoms[i].lp + bs(i));
+  const en = i => BY_SYMBOL[L.atoms[i].sym].en || 0;
+  let left = total - 2 * L.bonds.length;
+  if (left < 0) return { error: 'Not enough electrons to form the skeleton bonds.' };
+  const idx = [...Array(n).keys()].sort((i, j) => en(j) - en(i) || i - j);
+  for (const i of idx) {
+    const need = Math.max(0, Math.floor((target(i) - 2 * bs(i)) / 2));
+    const give = Math.min(need, Math.floor(left / 2));
+    L.atoms[i].lp += give; left -= 2 * give;
+  }
+  if (left > 0) {
+    const exp = [...Array(n).keys()].filter(i => L.atoms[i].sym !== 'H' && period(L.atoms[i].sym) >= 3).sort((i, j) => bs(j) - bs(i) || en(i) - en(j));
+    if (!exp.length) return { error: 'Leftover electrons cannot be placed without breaking the octet rule. Advanced Lewis structure generation is not available for this species yet.' };
+    while (left > 0) { L.atoms[exp[0]].lp++; left -= 2; }
+  }
+  // multiple bonds for electron-deficient atoms
+  for (let g = 0; g < 30; g++) {
+    const defs = [...Array(n).keys()].filter(i => L.atoms[i].sym !== 'H' && !NO_EXPAND_OK.has(L.atoms[i].sym) && cnt(i) < 8).sort((i, j) => cnt(i) - cnt(j));
+    let done = false;
+    for (const i of defs) {
+      const cands = L.bonds.filter(b => b.a === i || b.b === i).map(b => ({ b, j: b.a === i ? b.b : b.a }))
+        .filter(o => L.atoms[o.j].lp > 0 && L.atoms[o.j].sym !== 'H' && !hasHNeighbor(L, o.j))
+        .sort((x, y) => L.atoms[y.j].lp - L.atoms[x.j].lp || x.j - y.j);
+      if (cands.length) { cands[0].b.order++; L.atoms[cands[0].j].lp--; done = true; break; }
+    }
+    if (!done) break;
+  }
+  // formal-charge minimisation by expanding the octet of period>=3 atoms
+  for (let g = 0; g < 40; g++) {
+    let done = false;
+    for (let i = 0; i < n && !done; i++) {
+      if (period(L.atoms[i].sym) < 3 || L.atoms[i].sym === 'H' || fc(i) <= 0) continue;
+      const cands = L.bonds.filter(b => b.a === i || b.b === i).map(b => ({ b, j: b.a === i ? b.b : b.a }))
+        .filter(o => fc(o.j) < 0 && L.atoms[o.j].lp > 0).sort((x, y) => x.j - y.j);
+      if (cands.length) { cands[0].b.order++; L.atoms[cands[0].j].lp--; done = true; }
+    }
+    if (!done) break;
+  }
+  // finalise + validity
+  for (let i = 0; i < n; i++) {
+    const a = L.atoms[i]; a.bs = bs(i); a.fc = fc(i); a.count = cnt(i);
+    a.expanded = a.sym !== 'H' && a.count > 8; a.deficient = a.sym !== 'H' && a.count < 8;
+    if (a.sym === 'H' && a.count !== 2) return { error: 'Hydrogen duet could not be satisfied.' };
+    if (a.deficient && !NO_EXPAND_OK.has(a.sym)) return { error: 'A valid Lewis structure could not be built from the assumed skeleton. Advanced Lewis structure generation is not available for this compound yet.' };
+  }
+  // resonance: central atom with equivalent terminals bonded differently
+  L.resonance = false;
+  const byEl = {};
+  L.atoms.forEach((a, i) => {
+    const nb = L.bonds.filter(b => b.a === i || b.b === i);
+    if (nb.length < 2) return;
+    const m = {};
+    nb.forEach(b => { const j = b.a === i ? b.b : b.a; const t = L.atoms[j]; if (t.sym !== 'H' && !hasHNeighbor(L, j) && bs(j) === b.order) { (m[t.sym] = m[t.sym] || new Set()).add(b.order); } });
+    for (const k in m) if (m[k].size > 1) L.resonance = true;
+  });
+  return L;
+}
+
+function generateLewisStructure(parsed, charge) {
+  const atomsMap = parsed.atoms, key = canon(atomsMap);
+  const syms = []; Object.keys(atomsMap).forEach(s => { for (let k = 0; k < atomsMap[s]; k++) syms.push(s); });
+  for (const s of new Set(syms)) if (mainValence(s) === null) return { error: 'Lewis structures here are limited to main-group elements.' };
+  if (syms.length < 2) return { error: 'A Lewis structure for a molecule needs at least two atoms.' };
+  if (ELEMENT_RINGS.has(key)) return { error: 'This molecule has a ring/cage structure; advanced Lewis structure generation is not available for it yet.' };
+  const lib = LIB[key + '|' + charge];
+  let L;
+  if (lib) {
+    L = completeLewis(lib.atoms.map(s => ({ sym: s })), lib.bonds.map(b => ({ a: b[0], b: b[1] })), charge);
+    if (L.error) return L;
+    L.layout = { xy: lib.xy, xyz: lib.xyz }; L.customGeom = lib.geom; L.central = null;
+  } else {
+    let central;
+    if (syms.length === 2) {
+      const nonH = syms.map((s, i) => i).filter(i => syms[i] !== 'H');
+      central = nonH.length ? nonH.sort((a, b) => (BY_SYMBOL[syms[a]].en || 9) - (BY_SYMBOL[syms[b]].en || 9) || a - b)[0] : 0;
+    } else {
+      const uniq = [...new Set(syms)].filter(s => s !== 'H');
+      if (!uniq.length) return { error: 'No suitable central atom.' };
+      uniq.sort((a, b) => (BY_SYMBOL[a].en || 9) - (BY_SYMBOL[b].en || 9) || atomsMap[a] - atomsMap[b]);
+      const cs = uniq[0];
+      if (atomsMap[cs] > 1 && !(uniq.length === 1 && syms.length === 3 && !atomsMap.H))
+        return { error: 'This compound has more than one possible central atom. Advanced Lewis structure generation is not available for it yet.' };
+      central = syms.indexOf(cs);
+    }
+    const order = [central, ...syms.map((s, i) => i).filter(i => i !== central)];
+    const atoms = order.map(i => ({ sym: syms[i] }));
+    const bonds = [];
+    const nH = atoms.filter(a => a.sym === 'H').length, nO = atoms.filter((a, i) => i > 0 && a.sym === 'O').length;
+    const oxo = nH > 0 && nO > 0 && atoms[0].sym !== 'O' && OXO_OK.has(key + '|' + charge) && nH <= nO;
+    const oxyIdx = atoms.map((a, i) => i).filter(i => i > 0 && atoms[i].sym === 'O');
+    let hUsed = 0;
+    atoms.forEach((a, i) => {
+      if (i === 0) return;
+      if (a.sym === 'H' && oxo) { bonds.push({ a: oxyIdx[hUsed++], b: i }); }
+      else bonds.push({ a: 0, b: i });
+    });
+    if (atoms.length === 2) { /* diatomic: one bond */ }
+    L = completeLewis(atoms, bonds, charge);
+    if (L.error) return L;
+    L.central = 0;
+    const hide = (nH > 0 && atoms[0].sym === 'O' && atoms.length === 3 && nH === 2); // H2O
+  }
+  L.key = key; L.formulaCharge = charge;
+  return L;
+}
+
+/* geometry (VSEPR) */
+const GEOM = {
+  '2-0': ['linear','linear',180,'180°'], '3-0': ['trigonal planar','trigonal planar',120,'120°'], '3-1': ['bent','trigonal planar',119,'< 120° (about 117–119°)'],
+  '4-0': ['tetrahedral','tetrahedral',109.5,'109.5°'], '4-1': ['trigonal pyramidal','tetrahedral',107,'≈ 107°'], '4-2': ['bent','tetrahedral',104.5,'≈ 104.5°'], '4-3': ['linear','tetrahedral',180,'— (diatomic)'],
+  '5-0': ['trigonal bipyramidal','trigonal bipyramidal',90,'90° and 120°'], '5-1': ['seesaw','trigonal bipyramidal',90,'< 90° and < 120°'], '5-2': ['T-shaped','trigonal bipyramidal',90,'< 90°'], '5-3': ['linear','trigonal bipyramidal',180,'180°'],
+  '6-0': ['octahedral','octahedral',90,'90°'], '6-1': ['square pyramidal','octahedral',90,'< 90°'], '6-2': ['square planar','octahedral',90,'90° and 180°']
+};
+const ANGLE_OVR = { 'H2S|0': [92.1,'≈ 92°'], 'H3P|0': [93.5,'≈ 93.5°'], 'O2S|0': [119,'≈ 119°'], 'O3|0': [117,'≈ 117°'], 'NO2|-1': [115,'≈ 115°'], 'F2O|0': [103,'≈ 103°'], 'H2O|0': [104.5,'≈ 104.5°'], 'H3N|0': [107,'≈ 107°'], 'Cl2S|0': [103,'≈ 103°'], 'ClO2|-1': [111,'≈ 111°'] };
+
+function dirsFor(sn, lp, nTerm) {
+  const rad = d => d * Math.PI / 180, V = (x, y, z) => [x, y, z];
+  const T = [V(1,1,1), V(1,-1,-1), V(-1,1,-1), V(-1,-1,1)].map(v => v.map(c => c / Math.sqrt(3)));
+  if (sn === 2) return { t: [V(1,0,0), V(-1,0,0)].slice(0, nTerm), l: [] };
+  if (sn === 3 && lp === 0) return { t: [0,120,240].map(a => V(Math.cos(rad(a)), Math.sin(rad(a)), 0)).slice(0, nTerm), l: [] };
+  if (sn === 3) return { t: [V(Math.sin(rad(59.5)), -Math.cos(rad(59.5)), 0), V(-Math.sin(rad(59.5)), -Math.cos(rad(59.5)), 0)].slice(0, nTerm), l: [V(0,1,0)] };
+  if (sn === 4 && lp === 0) return { t: T.slice(0, nTerm), l: [] };
+  if (sn === 4 && lp === 1) { const c = Math.cos(rad(107)), a = Math.acos(Math.sqrt((c + 0.5) / 1.5)); return { t: [90, 210, 330].map(p => V(Math.sin(a) * Math.cos(rad(p)), -Math.cos(a), Math.sin(a) * Math.sin(rad(p)))).slice(0, nTerm), l: [V(0,1,0)] }; }
+  if (sn === 4 && lp === 2) { const h = rad(52.25); return { t: [V(Math.sin(h), -Math.cos(h), 0), V(-Math.sin(h), -Math.cos(h), 0)].slice(0, nTerm), l: [V(0,.6,.8), V(0,.6,-.8)] }; }
+  if (sn === 4) return { t: [V(1,0,0), V(-1,0,0), V(0,1,0), V(0,-1,0)].slice(0, nTerm), l: [V(0,0,1), V(0,0,-1), V(0,1,0)].slice(0, lp) };
+  if (sn === 5) { const d = [V(0,1,0), V(0,-1,0), V(1,0,0), V(-.5,0,.866), V(-.5,0,-.866)]; return { t: d.slice(0, nTerm), l: d.slice(nTerm) }; }
+  if (sn === 6) { const d = [V(1,0,0), V(-1,0,0), V(0,0,1), V(0,0,-1), V(0,1,0), V(0,-1,0)]; return { t: d.slice(0, nTerm), l: d.slice(nTerm) }; }
+  return { t: [], l: [] };
+}
+const COV_R = { H:.31,B:.84,C:.76,N:.71,O:.66,F:.57,Si:1.11,P:1.07,S:1.05,Cl:1.02,Br:1.2,I:1.39,Xe:1.4,Be:.96,Se:1.2,As:1.19 };
+const covR = s => COV_R[s] || 1;
+
+function calculateMolecularGeometry(L, charge) {
+  if (!L) return null;
+  const res = { central: L.central };
+  if (L.central === null || L.central === undefined) {
+    res.name = L.customGeom.name; res.angleText = L.customGeom.angle; res.custom = true;
+    res.xyz = L.layout.xyz; res.sn = null;
+  } else {
+    const c = L.central, nb = L.bonds.filter(b => b.a === c || b.b === c).map(b => ({ j: b.a === c ? b.b : b.a, order: b.order }));
+    const lp = L.atoms[c].lp, bonded = nb.length, sn = bonded + lp;
+    let g = GEOM[sn + '-' + lp] || ['not classified', 'n/a', null, 'n/a'];
+    if (bonded === 1) g = ['linear', GEOM[sn + '-' + lp] ? GEOM[sn + '-' + lp][1] : 'n/a', 180, '— (two atoms)'];
+    let angVal = g[2], angText = g[3];
+    const ov = ANGLE_OVR[L.key + '|' + charge];
+    if (ov && bonded > 1) { angVal = ov[0]; angText = ov[1]; }
+    Object.assign(res, { sn, bonded, lp, name: g[0], electronGeometry: g[1], angle: angVal, angleText: angText });
+    const d = dirsFor(sn, lp, bonded), xyz = Array(L.atoms.length).fill(null);
+    xyz[c] = [0, 0, 0];
+    // place terminals, children (H on O) further out
+    nb.forEach((o, k) => {
+      const dir = d.t[k] || [1, 0, 0], len = covR(L.atoms[c].sym) + covR(L.atoms[o.j].sym) - (o.order > 1 ? 0.12 * (o.order - 1) : 0);
+      xyz[o.j] = dir.map(v => v * len);
+      L.bonds.filter(b => (b.a === o.j || b.b === o.j)).forEach(b => {
+        const k2 = b.a === o.j ? b.b : b.a; if (k2 === c || xyz[k2]) return;
+        const l2 = covR(L.atoms[o.j].sym) + covR(L.atoms[k2].sym);
+        const bend = [dir[0], dir[1], dir[2]]; const perp = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        const v = bend.map((x, q) => x * 0.35 + perp[q] * 0.94);
+        xyz[k2] = xyz[o.j].map((x, q) => x + v[q] * l2);
+      });
+    });
+    res.xyz = xyz; res.lpDirs = d.l.map(v => v);
+  }
+  // polarity from bond dipoles
+  const xyz = res.xyz; let net = [0, 0, 0], anyPolar = false;
+  L.bonds.forEach(b => {
+    const A = BY_SYMBOL[L.atoms[b.a].sym], B = BY_SYMBOL[L.atoms[b.b].sym];
+    const de = (B.en || 0) - (A.en || 0); if (Math.abs(de) >= 0.4) anyPolar = true;
+    if (!xyz[b.a] || !xyz[b.b]) return;
+    const v = xyz[b.b].map((x, i) => x - xyz[b.a][i]), m = Math.hypot(...v) || 1;
+    for (let i = 0; i < 3; i++) net[i] += de * v[i] / m;
+  });
+  res.netDipole = Math.hypot(...net);
+  res.polar = anyPolar && res.netDipole > 0.15;
+  return res;
+}
+
+/* oxidation numbers from a Lewis structure */
+function calculateOxidationState(L) {
+  const ox = L.atoms.map(a => a.V - 2 * a.lp);
+  L.bonds.forEach(b => {
+    const ea = BY_SYMBOL[L.atoms[b.a].sym].en || 0, eb = BY_SYMBOL[L.atoms[b.b].sym].en || 0;
+    if (ea > eb) ox[b.a] -= 2 * b.order; else if (eb > ea) ox[b.b] -= 2 * b.order;
+    else { ox[b.a] -= b.order; ox[b.b] -= b.order; }
+  });
+  return ox;
+}
+function calculateFormalCharges(L) { return L.atoms.map(a => a.fc); }
+function determineBondType(L) {
+  let max = 0, homo = true;
+  L.bonds.forEach(b => {
+    const A = L.atoms[b.a].sym, B = L.atoms[b.b].sym; if (A !== B) homo = false;
+    max = Math.max(max, Math.abs((BY_SYMBOL[A].en || 0) - (BY_SYMBOL[B].en || 0)));
+  });
+  max = Math.round(max * 100) / 100;
+  if (homo || max === 0) return { label: 'Nonpolar covalent', detail: 'Identical atoms share electrons equally (ΔEN = 0).', max };
+  if (max < 0.4) return { label: 'Covalent (mostly nonpolar)', detail: 'The electronegativity difference is small (largest ΔEN = ' + max.toFixed(2) + '), so electrons are shared almost equally.', max };
+  return { label: 'Polar covalent', detail: 'Electrons are shared unequally (largest ΔEN = ' + max.toFixed(2) + '); the more electronegative atom gets a partial negative charge.', max };
+}
+
+/* ================= ionic decomposition ================= */
+const ANION_MONO = { H:-1,F:-1,Cl:-1,Br:-1,I:-1,At:-1,O:-2,S:-2,Se:-2,Te:-2,N:-3,P:-3,As:-3,C:-4,Si:-4 };
+function mergeNH4(items) {
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i], b = items[i + 1];
+    if (a.type === 'el' && a.sym === 'N' && a.count === 1 && b && b.type === 'el' && b.sym === 'H' && b.count === 4) { out.push({ type: 'group', atoms: { N: 1, H: 4 }, count: 1, text: 'NH4' }); i++; }
+    else out.push(a);
+  }
+  return out;
+}
+const isNH4 = it => it.type === 'group' && canon(it.atoms) === 'H4N';
+function anionOptions(an) {
+  const opts = [];
+  if (an.length === 1 && an[0].type === 'group') opts.push({ atoms: an[0].atoms, k: an[0].count });
+  else if (an.every(a => a.type === 'el')) {
+    const at = {}; an.forEach(a => at[a.sym] = (at[a.sym] || 0) + a.count);
+    const keys = Object.keys(at); let g = at[keys[0]]; keys.forEach(k => g = gcd(g, at[k]));
+    for (let k = g; k >= 1; k--) if (g % k === 0) { const u = {}; keys.forEach(s => u[s] = at[s] / k); opts.push({ atoms: u, k }); }
+  }
+  return opts.map(o => {
+    const keys = Object.keys(o.atoms);
+    if (keys.length === 1 && o.atoms[keys[0]] === 1) { const q = ANION_MONO[keys[0]]; return q ? { type: 'mono', sym: keys[0], Z: BY_SYMBOL[keys[0]].Z, charge: q, count: o.k } : null; }
+    const p = polyByAtoms(o.atoms); return p && p.charge < 0 ? { type: 'poly', f: p.f, name: p.name, atoms: p.atoms, charge: p.charge, count: o.k } : null;
+  }).filter(Boolean);
+}
+function cationSpecies(it) {
+  if (it.type === 'group') return { type: 'poly', f: 'NH4', name: 'ammonium', atoms: { N: 1, H: 4 }, options: [1], count: it.count };
+  const e = BY_SYMBOL[it.sym], ch = commonIons(e.Z).filter(q => q > 0);
+  const opts = ch.length ? ch : oxidationStates(e.Z).filter(q => q > 0 && q <= 4);
+  return { type: 'mono', sym: it.sym, Z: e.Z, options: opts, count: it.count };
+}
+function decomposeIonic(parsed) {
+  const items = mergeNH4(parsed.items);
+  const cIdx = items.map((it, i) => ((it.type === 'el' && BY_SYMBOL[it.sym].isMetal) || isNH4(it)) ? i : -1).filter(i => i >= 0);
+  if (!cIdx.length) return null;
+  for (let m = (1 << cIdx.length) - 1; m >= 1; m--) {
+    const cat = [], an = [];
+    items.forEach((it, i) => { const k = cIdx.indexOf(i); (k >= 0 && ((m >> k) & 1)) ? cat.push(it) : an.push(it); });
+    if (!an.length) continue;
+    const species = cat.map(cationSpecies);
+    if (species.some(s => !s.options.length)) continue;
+    for (const a of anionOptions(an)) {
+      const need = -a.charge * a.count; // total cation charge required
+      const pick = [];
+      const rec = k => {
+        if (k === species.length) return pick.reduce((s, q, i) => s + q * species[i].count, 0) === need;
+        for (const q of species[k].options) { pick[k] = q; if (rec(k + 1)) return true; }
+        return false;
+      };
+      if (rec(0)) return { cations: species.map((s, i) => Object.assign({}, s, { charge: pick[i] })), anions: [a] };
+    }
+  }
+  return null;
+}
+
+/* ================= species -> model ================= */
+const CHARGE_NOTE_LIMIT = 4;
+function ionEquation(Z, q) {
+  const s = ELEMENTS[Z - 1].symbol;
+  if (q > 0) return s + ' → ' + s + chargeText(q) + ' + ' + (q > 1 ? q : '') + 'e⁻';
+  if (q < 0) return s + ' + ' + (-q > 1 ? -q : '') + 'e⁻ → ' + s + chargeText(q);
+  return s;
+}
+function explainAtom(m) {
+  const e = m.el, sp = m.species, nm = e.name;
+  const sh = sp.shells.join(',');
+  if (m.charge === 0) {
+    const base = nm + ' has ' + sp.electrons + ' electrons arranged ' + sh + ' (' + sp.config.short + '). ';
+    if (e.category === 'Noble gas') return base + 'Its outer shell is full, so it is very stable and almost never forms ions or bonds.';
+    const v = m.valence;
+    if (e.isMetal && (e.block === 's' || e.group >= 13) && m.commonIons.length) {
+      const q = m.commonIons[0], ion = speciesData(e.Z, q);
+      return base + 'It has ' + (v.main ? v.count : sp.outer) + ' electron' + ((v.main ? v.count : sp.outer) > 1 ? 's' : '') + ' in its outer shell. By losing ' + q + ' electron' + (q > 1 ? 's' : '') + ' it reaches the stable arrangement ' + ion.shells.join(',') + (ion.isoelectronic ? ' (the same as ' + ion.isoelectronic + ')' : '') + ' and becomes ' + ion.label + '.';
+    }
+    if (e.isMetal) return base + 'As a transition/inner-transition metal it can lose different numbers of electrons (the outer s electrons first, then some d or f electrons), so it shows several oxidation states: ' + oxidationStates(e.Z).map(signed).join(', ') + '.';
+    if (m.commonIons.length && m.commonIons[0] < 0) {
+      const q = m.commonIons[0], ion = speciesData(e.Z, q);
+      return base + 'It has ' + v.count + ' valence electrons. By gaining ' + (-q) + ' electron' + (-q > 1 ? 's' : '') + ' it completes its outer shell (' + ion.shells.join(',') + ', the same as ' + ion.isoelectronic + ') and forms ' + ion.label + '. It can also share electrons in covalent bonds.';
+    }
+    return base + 'It has ' + (v.main ? v.count : '?') + ' valence electron' + (v.count === 1 ? '' : 's') + ' and mainly forms covalent bonds by sharing electrons rather than forming simple ions.';
+  }
+  const protons = sp.protons, el = sp.electrons;
+  return sp.label + ' has ' + protons + ' protons (+' + protons + ') and ' + el + ' electrons (−' + el + '), so its net charge is ' + signed(m.charge) + '. ' +
+    (m.charge > 0 ? 'It is a cation: ' + e.name.toLowerCase() + ' lost ' + m.charge + ' electron' + (m.charge > 1 ? 's' : '') + '. ' : 'It is an anion: ' + e.name.toLowerCase() + ' gained ' + (-m.charge) + ' electron' + (-m.charge > 1 ? 's' : '') + '. ') +
+    'Its shells are ' + sp.shells.join(',') + (sp.isoelectronic ? ', the same electron arrangement as ' + sp.isoelectronic + ' (isoelectronic).' : '.');
+}
+function atomModel(Z, charge, raw) {
+  const e = ELEMENTS[Z - 1], sp = speciesData(Z, charge);
+  if (!sp) return { error: 'Impossible species: ' + e.symbol + chargeText(charge) + ' would need ' + (Z - charge) + ' electrons, but ' + e.name + ' has only ' + Z + ' protons.' };
+  const m = { kind: charge === 0 ? 'atom' : 'ion', input: raw, Z, el: e, charge, species: sp, neutral: speciesData(Z, 0),
+    valence: valenceInfo(Z), valency: commonValency(Z), oxStates: oxidationStates(Z), commonIons: commonIons(Z), massNumber: defaultMassNumber(Z), notes: [] };
+  m.title = charge === 0 ? e.name : e.name + ' ion';
+  m.display = e.symbol + chargeText(charge);
+  if (charge !== 0 && m.commonIons.indexOf(charge) < 0) m.notes.push(sp.label + ' is not one of the commonly observed ions of ' + e.name.toLowerCase() + (m.commonIons.length ? ' (common: ' + m.commonIons.map(q => e.symbol + chargeText(q)).join(', ') + ')' : '') + '.');
+  if (e.predicted) m.notes.push('Elements with Z ≥ 104 are synthetic and short-lived; their configurations are theoretical predictions.');
+  if (EXC[Z]) m.notes.push(e.name + ' is a known exception to the simple filling order (electron–electron repulsion and subshell stability).');
+  m.explanation = explainAtom(m);
+  m.equations = charge === 0 ? [] : [ionEquation(Z, charge)];
+  if (charge === 0 && m.commonIons.length) m.equations = [ionEquation(Z, m.commonIons[0])];
+  m.eqLabel = charge === 0 ? 'Typical ion formation' : 'Ion formation';
+  return m;
+}
+
+const sumValence = (atoms) => { let t = 0; for (const s in atoms) { const v = mainValence(s); if (v === null) return null; t += v * atoms[s]; } return t; };
+const molarMass = atoms => Object.keys(atoms).reduce((s, k) => s + BY_SYMBOL[k].mass * atoms[k], 0);
+
+function moleculeModel(parsed, charge, raw) {
+  const atoms = parsed.atoms, syms = Object.keys(atoms);
+  const nAtoms = syms.reduce((s, k) => s + atoms[k], 0);
+  const m = { kind: charge ? 'polyion' : 'molecule', input: raw, parsed, charge, atoms, formula: fmtFormula(parsed.text) + chargeText(charge), notes: [], molarMass: molarMass(atoms), nAtoms };
+  m.display = m.formula;
+  m.elementCounts = syms.map(s => ({ sym: s, Z: BY_SYMBOL[s].Z, count: atoms[s], valence: mainValence(s), el: BY_SYMBOL[s] }));
+  m.valenceTotal = sumValence(atoms); // null if transition metals involved (not reached)
+  m.valenceNet = m.valenceTotal === null ? null : m.valenceTotal - charge;
+  m.totalElectrons = syms.reduce((s, k) => s + BY_SYMBOL[k].Z * atoms[k], 0) - charge;
+  const L = generateLewisStructure(parsed, charge);
+  if (L.error) { m.lewis = null; m.lewisError = L.error; m.partial = true; }
+  else {
+    m.lewis = L; m.geometry = calculateMolecularGeometry(L, charge);
+    m.bondType = determineBondType(L); m.oxNumbers = calculateOxidationState(L);
+    const nb = L.bonds.length, singles = L.bonds.filter(b => b.order === 1).length;
+    m.bondCount = nb; m.bondPairs = L.bonds.reduce((s, b) => s + b.order, 0);
+    m.lonePairs = L.atoms.reduce((s, a) => s + a.lp, 0);
+    m.bondingElectrons = 2 * m.bondPairs; m.nonbondingElectrons = 2 * m.lonePairs;
+  }
+  if (NETWORK[canon(atoms)]) m.notes.push(NETWORK[canon(atoms)]);
+  const homo = syms.length === 1;
+  m.homonuclear = homo;
+  m.title = homo ? (BY_SYMBOL[syms[0]].name + ' molecule') : (charge ? 'Polyatomic ion' : 'Molecule');
+  return m;
+}
+
+function ionicModel(parsed, dec, raw) {
+  const m = { kind: 'ionic', input: raw, parsed, atoms: parsed.atoms, formula: fmtFormula(parsed.text), charge: 0, notes: [], cations: dec.cations, anions: dec.anions };
+  m.display = m.formula; m.title = 'Ionic compound';
+  m.molarMass = molarMass(parsed.atoms);
+  m.nAtoms = Object.keys(parsed.atoms).reduce((s, k) => s + parsed.atoms[k], 0);
+  const all = dec.cations.concat(dec.anions);
+  all.forEach(ion => {
+    if (ion.type === 'mono') { ion.species = speciesData(ion.Z, ion.charge); ion.neutral = speciesData(ion.Z, 0); ion.label = ion.sym + chargeText(ion.charge); }
+    else {
+      const at = ion.atoms, pa = { items: Object.keys(at).map(s => ({ type: 'el', sym: s, count: at[s] })), atoms: at, text: ion.f };
+      ion.label = fmtFormula(ion.f) + chargeText(ion.charge);
+      const L = generateLewisStructure(pa, ion.charge); ion.lewis = L.error ? null : L; ion.lewisError = L.error;
+      if (ion.lewis) ion.geometry = calculateMolecularGeometry(ion.lewis, ion.charge);
+      ion.totalElectrons = Object.keys(at).reduce((s, k) => s + BY_SYMBOL[k].Z * at[k], 0) - ion.charge;
+    }
+  });
+  m.totalPositive = dec.cations.reduce((s, c) => s + c.charge * c.count, 0);
+  m.totalNegative = dec.anions.reduce((s, c) => s + c.charge * c.count, 0);
+  m.balanced = m.totalPositive + m.totalNegative === 0;
+  m.transferred = m.totalPositive;
+  // bond classification
+  const mono = dec.cations.length === 1 && dec.anions.length === 1 && dec.cations[0].type === 'mono' && dec.anions[0].type === 'mono';
+  const cEl = dec.cations.filter(c => c.type === 'mono').map(c => BY_SYMBOL[c.sym]);
+  if (mono) {
+    const de = Math.abs((BY_SYMBOL[dec.anions[0].sym].en || 0) - (BY_SYMBOL[dec.cations[0].sym].en || 0));
+    m.deltaEN = de;
+    const strong = de >= 1.7 || cEl[0].group <= 2;
+    m.bondLabel = strong ? 'Ionic bond' : 'Ionic bond (with considerable covalent character)';
+  } else m.bondLabel = 'Ionic bond' + (dec.anions[0].type === 'poly' ? ' (between ions) and covalent bonds inside the polyatomic ion' : '');
+  m.bondDetail = 'A metal (or ammonium) transfers electrons to a non-metal, forming oppositely charged ions held together by electrostatic attraction.';
+  if (cEl.some(e => e.symbol === 'Be' || e.symbol === 'Al')) m.notes.push('Compounds of Be and Al can have significant covalent character (Fajans’ rules); the ionic model is a simplification here.');
+  if (cEl.some(e => ['Sn','Pb','Hg'].includes(e.symbol) && dec.cations.find(c => c.sym === e.symbol).charge >= 2 && e.symbol !== 'Hg')) m.notes.push('Compounds of higher-charge heavy-metal ions often show covalent character.');
+  const cu = dec.cations.filter(c => c.type === 'mono' && commonIons(c.Z).length > 1);
+  cu.forEach(c => m.notes.push(ELEMENTS[c.Z - 1].name + ' has more than one common ion; ' + c.sym + chargeText(c.charge) + ' is the charge needed to balance ' + m.formula + '.'));
+  if (canon(parsed.atoms) === 'ClNa') m.notes.push('In solid NaCl each Na⁺ is surrounded by 6 Cl⁻ and each Cl⁻ by 6 Na⁺ (face-centred cubic "rock-salt" lattice). There is no separate NaCl molecule.');
+  m.formulaUnit = true;
+  // ratio
+  const cn = dec.cations.reduce((s, c) => s + c.count, 0), an = dec.anions.reduce((s, c) => s + c.count, 0), g = gcd(cn, an);
+  m.ratio = [cn / g, an / g];
+  // oxidation numbers
+  m.oxByElement = {};
+  dec.cations.concat(dec.anions).forEach(ion => {
+    if (ion.type === 'mono') m.oxByElement[ion.sym] = ion.charge;
+    else if (ion.lewis) { const ox = calculateOxidationState(ion.lewis); ion.lewis.atoms.forEach((a, i) => { (m.oxByElement[a.sym] = m.oxByElement[a.sym] === undefined ? ox[i] : m.oxByElement[a.sym]); }); }
+  });
+  // equations
+  m.equations = [];
+  dec.cations.forEach(c => { if (c.type === 'mono') m.equations.push(ionEquation(c.Z, c.charge)); });
+  dec.anions.forEach(a => { if (a.type === 'mono') m.equations.push(ionEquation(a.Z, a.charge)); });
+  const side = ions => ions.map(i => (i.count > 1 ? i.count : '') + i.label).join(' + ');
+  m.equations.push(side(dec.cations) + ' + ' + side(dec.anions) + ' → ' + m.formula);
+  m.chargeEquation = dec.cations.map(c => c.count > 1 ? '(' + c.count + ' × ' + signed(c.charge) + ')' : signed(c.charge)).concat(dec.anions.map(a => a.count > 1 ? '(' + a.count + ' × ' + signed(a.charge) + ')' : '(' + signed(a.charge) + ')')).join(' + ') + ' = 0';
+  // valence electron calc
+  m.valenceTotal = sumValence(parsed.atoms);
+  m.totalElectrons = Object.keys(parsed.atoms).reduce((s, k) => s + BY_SYMBOL[k].Z * parsed.atoms[k], 0);
+  m.elementCounts = Object.keys(parsed.atoms).map(s => ({ sym: s, Z: BY_SYMBOL[s].Z, count: parsed.atoms[s], valence: mainValence(s), el: BY_SYMBOL[s] }));
+  return m;
+}
+
+/* explanations & summaries */
+function listEl(ions) { return ions.map(i => (i.count > 1 ? i.count + ' ' : '') + i.label).join(' and '); }
+function explainIonic(m) {
+  const parts = [];
+  m.cations.forEach(c => {
+    if (c.type === 'mono') {
+      const el = ELEMENTS[c.Z - 1], v = valenceInfo(c.Z);
+      parts.push(el.name + ' has ' + (v.main ? v.count + ' electron' + (v.count > 1 ? 's' : '') + ' in its outer shell' : 'outer s electrons and some d electrons available') + '. It loses ' + c.charge + ' electron' + (c.charge > 1 ? 's' : '') + ' and becomes ' + c.species.label + ' (' + c.species.shells.join(',') + ').');
+    } else parts.push('The ammonium ion NH₄⁺ carries a charge of +1 and is a group of atoms held by covalent bonds.');
+  });
+  m.anions.forEach(a => {
+    if (a.type === 'mono') {
+      const el = ELEMENTS[a.Z - 1], v = valenceInfo(a.Z);
+      parts.push(el.name + ' has ' + v.count + ' valence electrons and gains ' + (-a.charge) + ' electron' + (-a.charge > 1 ? 's' : '') + ' (' + (a.count > 1 ? 'one for each of the ' + a.count + ' atoms' : 'to complete its outer shell') + '), becoming ' + a.species.label + ' (' + a.species.shells.join(',') + ').');
+    } else parts.push('The ' + a.name + ' ion ' + a.label + ' is a group of atoms joined by covalent bonds that carries a charge of ' + signed(a.charge) + ' overall.');
+  });
+  return parts.join(' ') + ' The oppositely charged ions attract each other and form the ionic compound ' + m.formula + '. In the solid they form a regular lattice, so ' + m.formula + ' is a formula unit, not a discrete molecule.';
+}
+function explainMolecule(m) {
+  if (!m.lewis) return 'The formula was recognised, but a Lewis structure was not generated. ' + (m.lewisError || '');
+  const L = m.lewis, b = m.bondType, bits = [];
+  const name = m.homonuclear ? 'Atoms of ' + BY_SYMBOL[Object.keys(m.atoms)[0]].name.toLowerCase() : 'The atoms';
+  bits.push(name + ' share electrons to fill their outer shells (octet rule; hydrogen needs only 2 electrons). The ' + (m.charge ? 'ion' : 'molecule') + ' has ' + m.valenceNet + ' valence electrons in total, giving ' + m.bondPairs + ' shared pair' + (m.bondPairs > 1 ? 's' : '') + ' and ' + m.lonePairs + ' lone pair' + (m.lonePairs !== 1 ? 's' : '') + '.');
+  const multi = L.bonds.filter(x => x.order > 1);
+  if (multi.length) bits.push('Some atoms share more than one pair, forming ' + [...new Set(multi.map(x => x.order === 2 ? 'double' : 'triple'))].join(' and ') + ' bond' + (multi.length > 1 ? 's' : '') + '.');
+  bits.push(b.detail);
+  if (m.geometry && m.geometry.name) bits.push('Shape: ' + m.geometry.name + (m.geometry.polar !== undefined ? '; overall the ' + (m.charge ? 'ion' : 'molecule') + ' is ' + (m.geometry.polar ? 'polar' : 'nonpolar') + '.' : '.'));
+  if (L.atoms.some(a => a.expanded)) bits.push('The central atom has more than 8 electrons (expanded octet), which is possible for elements in period 3 and below.');
+  if (L.atoms.some(a => a.deficient)) bits.push('The central atom has fewer than 8 electrons (incomplete octet), a known exception for boron and beryllium.');
+  if (L.resonance) bits.push('Equivalent resonance structures exist; the real bond lengths are an average.');
+  return bits.join(' ');
+}
+function summaryMolecule(m) {
+  if (!m.lewis) return [];
+  const syms = Object.keys(m.atoms), L = m.lewis;
+  const lines = [];
+  lines.push(syms.map(s => (m.atoms[s] > 1 ? m.atoms[s] : '') + s).join(' + ') + ' → ' + m.formula);
+  lines.push('Valence electrons: ' + m.valenceNet);
+  const counts = {}; L.bonds.forEach(b => { const k = L.atoms[b.a].sym + '–' + L.atoms[b.b].sym + ' ' + ['', 'single', 'double', 'triple'][b.order]; counts[k] = (counts[k] || 0) + 1; });
+  lines.push('Bonds: ' + Object.keys(counts).map(k => counts[k] + ' ' + k + ' covalent').join(', '));
+  const lpc = {}; L.atoms.forEach(a => { if (a.lp) lpc[a.sym] = (lpc[a.sym] || 0) + a.lp; });
+  lines.push('Lone pairs: ' + (Object.keys(lpc).length ? Object.keys(lpc).map(s => lpc[s] + ' on ' + s).join(', ') : 'none'));
+  return lines;
+}
+
+/* ================= validation ================= */
+function validateChemistry(m) {
+  const checks = []; const add = (ok, label, detail) => checks.push({ ok: !!ok, label, detail });
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const sp = m.species, e = m.el;
+    add(ELEMENTS[e.Z - 1].Z === e.Z && e.Z >= 1 && e.Z <= 118, 'Atomic number', 'Z = ' + e.Z + ' (' + e.symbol + ')');
+    add(sp.electrons === m.Z - m.charge && sp.electrons >= 0, 'Electron count', m.Z + ' − (' + signed(m.charge) + ') = ' + sp.electrons + ' electrons');
+    add(sp.protons - sp.electrons === m.charge, 'Charge', sp.protons + ' protons − ' + sp.electrons + ' electrons = ' + signed(m.charge));
+    const cfg = Object.keys(sp.occ).reduce((s, k) => s + sp.occ[k], 0);
+    add(cfg === sp.electrons, 'Configuration total', 'Subshell electrons add up to ' + cfg);
+    add(Object.keys(sp.occ).every(k => sp.occ[k] <= LCAP[k[1]] && sp.occ[k] > 0), 'Subshell capacity (Pauli)', 'No subshell exceeds s=2, p=6, d=10, f=14');
+    const sh = sp.shells.reduce((s, x) => s + x, 0);
+    add(sh === sp.electrons && sp.shells.every((x, i) => x <= 2 * (i + 1) * (i + 1)), 'Shell distribution', sp.shells.join(',') + ' (each shell ≤ 2n²)');
+    if (m.charge === 0 && m.valence.main) add(m.valence.count === sp.outer, 'Valence electrons', m.valence.count + ' = electrons in outermost shell');
+    else if (m.charge === 0) add(true, 'Valence electrons', 'Transition/inner-transition element: variable (explained in panel)');
+    else add(true, 'Ion formation', 'Neutral ' + m.neutral.electrons + ' e⁻ → ' + sp.electrons + ' e⁻ (' + (m.charge > 0 ? 'lost ' : 'gained ') + Math.abs(m.charge) + ')');
+  } else if (m.kind === 'ionic') {
+    add(m.balanced, 'Formula charge balance', m.chargeEquation);
+    m.cations.concat(m.anions).forEach(i => {
+      if (i.type === 'mono') add(i.species && i.species.electrons === i.Z - i.charge, i.label + ' electron count', i.Z + ' protons, ' + (i.Z - i.charge) + ' electrons');
+      else if (i.lewis) add(2 * i.lewis.bonds.reduce((s, b) => s + b.order, 0) + 2 * i.lewis.atoms.reduce((s, a) => s + a.lp, 0) === i.lewis.total, i.label + ' Lewis electrons', i.lewis.total + ' valence electrons placed');
+    });
+    const tot = Object.keys(m.atoms).reduce((s, k) => s + m.atoms[k], 0);
+    add(tot === m.nAtoms, 'Atom count', m.nAtoms + ' atoms in the formula unit');
+    add(m.transferred > 0, 'Electron transfer', m.transferred + ' electron' + (m.transferred > 1 ? 's' : '') + ' transferred per formula unit');
+  } else {
+    add(m.valenceTotal !== null, 'Valence electron count', m.valenceTotal === null ? 'not applicable' : m.valenceTotal + (m.charge ? ' ' + signed(-m.charge) + ' (charge) = ' + m.valenceNet : ''));
+    add(m.totalElectrons >= 0, 'Total electrons', m.totalElectrons + ' (net charge ' + signed(m.charge) + ')');
+    if (m.lewis) {
+      const L = m.lewis, e = 2 * L.bonds.reduce((s, b) => s + b.order, 0) + 2 * L.atoms.reduce((s, a) => s + a.lp, 0);
+      add(e === L.total, 'Lewis electron count', e + ' electrons drawn = ' + L.total + ' available');
+      add(L.atoms.reduce((s, a) => s + a.fc, 0) === m.charge, 'Formal charges', 'Sum = ' + signed(m.charge));
+      add(L.atoms.every(a => a.sym === 'H' ? a.count === 2 : (a.count >= 8 || NO_EXPAND_OK.has(a.sym))), 'Octet / duet status', 'All atoms satisfied (exceptions noted)');
+      add(L.atoms.every(a => a.bs === L.bonds.reduce((s, b) => s + ((b.a === a.idx || b.b === a.idx) ? b.order : 0), 0)), 'Bond orders', m.bondPairs + ' shared pairs in total');
+      add(m.oxNumbers.reduce((s, x) => s + x, 0) === m.charge, 'Oxidation numbers', 'Sum = ' + signed(m.charge));
+    }
+  }
+  return { checks, ok: checks.every(c => c.ok) };
+}
+
+/* ================= entry point ================= */
+function analyze(raw) {
+  raw = String(raw == null ? '' : raw);
+  const trimmed = raw.trim();
+  const NOT = { error: 'Element or chemical formula not recognized.' };
+  if (!trimmed) return { error: 'Please enter an element, ion, molecule or compound.' };
+  const low = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  let input = trimmed;
+  if (/^\d+$/.test(trimmed)) { const z = +trimmed; if (z >= 1 && z <= 118) return finish(atomModel(z, 0, raw)); return { error: 'Atomic number must be between 1 and 118.' }; }
+  if (NAME_TO_Z[low]) return finish(atomModel(NAME_TO_Z[low], 0, raw));
+  const wm = low.match(/^([a-z]+) (ion|cation|anion)$/);
+  if (wm && NAME_TO_Z[wm[1]]) { const Z = NAME_TO_Z[wm[1]], ci = commonIons(Z); const q = wm[2] === 'anion' ? ci.find(x => x < 0) : wm[2] === 'cation' ? ci.find(x => x > 0) : ci[0]; if (q) return finish(atomModel(Z, q, raw)); return { error: ELEMENTS[Z - 1].name + ' does not form a common simple ion.' }; }
+  if (COMPOUND_NAMES[low]) input = COMPOUND_NAMES[low];
+  const s = normalize(input);
+  let sc, parsed;
+  try { sc = splitCharge(s); parsed = parseFormula(sc.body); }
+  catch (e) {
+    if (!/[A-Z]/.test(s) && BY_SYMBOL[s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()]) { try { sc = { body: s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(), charge: 0 }; parsed = parseFormula(sc.body); } catch (e2) { return NOT; } }
+    else return NOT;
+  }
+  const syms = Object.keys(parsed.atoms), total = syms.reduce((a, k) => a + parsed.atoms[k], 0);
+  if (total === 1) return finish(atomModel(BY_SYMBOL[syms[0]].Z, sc.charge, raw));
+  if (syms.length === 1 && BY_SYMBOL[syms[0]].isMetal) return { error: 'Formula recognized partially. Metals form giant metallic lattices, not molecules like ' + fmtFormula(parsed.text) + '. Enter the element symbol (e.g. ' + syms[0] + ').', partial: true };
+  const anyMetal = syms.some(k => BY_SYMBOL[k].isMetal) || mergeNH4(parsed.items).some(isNH4);
+  const hasMetal = syms.some(k => BY_SYMBOL[k].isMetal);
+  const hasNH4Salt = !hasMetal && mergeNH4(parsed.items).some(isNH4) && sc.charge === 0 && mergeNH4(parsed.items).length > 1;
+  if ((hasMetal || hasNH4Salt) && sc.charge === 0) {
+    const dec = decomposeIonic(parsed);
+    if (!dec) {
+      return { error: 'Formula recognized partially. Advanced Lewis structure generation is not available for this compound yet. (Could not balance it as a simple ionic compound.)', partial: true };
+    }
+    return finish(ionicModel(parsed, dec, raw));
+  }
+  if (hasMetal) return { error: 'Formula recognized partially. Charged species containing metals are only supported as simple monatomic ions (e.g. Fe3+).', partial: true };
+  return finish(moleculeModel(parsed, sc.charge, raw));
+}
+function finish(m) {
+  if (m.error) return m;
+  m.validation = validateChemistry(m);
+  if (m.kind === 'molecule' || m.kind === 'polyion') {
+    m.explanation = explainMolecule(m); m.summary = summaryMolecule(m);
+    if (m.partial) m.notice = 'Formula recognized partially. Advanced Lewis structure generation is not available for this compound yet.';
+  }
+  if (m.kind === 'ionic') { m.explanation = explainIonic(m); }
+  if (!m.validation.ok) return { error: 'Internal chemistry validation failed, so no result is shown: ' + m.validation.checks.filter(c => !c.ok).map(c => c.label).join(', ') + '.', validation: m.validation };
+  return m;
+}
+
+return { ELEMENTS, BY_SYMBOL, NAME_TO_Z, COMPOUND_NAMES, POLY_RAW, ORDER, LCAP, SHELL_LETTERS, NOBLE_Z,
+  sup, sub, chargeText, signed, fmtFormula, normalize, parseFormula, splitCharge, canon, analyze,
+  speciesData, baseOccupancy, ionOccupancy, configStrings, shellDistribution, orbitalBoxes, shellLabels, valenceInfo,
+  commonValency, oxidationStates, commonIons, mainValence, defaultMassNumber, neutronEstimate, ionEquation,
+  generateLewisStructure, calculateMolecularGeometry, calculateOxidationState, calculateFormalCharges, determineBondType,
+  validateChemistry, decomposeIonic, covR };
+});
+
+</script>
+<script>
+/* script.js — UI, visualization and interaction. Chemistry logic lives in chemistry.js */
+(function () {
+'use strict';
+const C = window.Chem, E = C.ELEMENTS;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PROTON = '#e5484d', NEUTRON = '#5b6ee1', ELEC = '#19c3f0';
+const DUR = 7;
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = { model: null, tab: 'bohr', playing: !reduced, speed: 1, clock: reduced ? DUR : 0, teacher: false, hide: true, quiz: false,
+  ionPick: null, dots: false, mass: null, r3: { yaw: 0.6, pitch: 0.3, zoom: 1, labels: true, multi: true, lp: true, auto: true }, renderer: null, hits: null, ionSel: 0, quizItem: null };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const EXAMPLE_CHIPS = ['Na', 'Cl', 'NaCl', 'MgCl2', 'CaCl2', 'H2O', 'CO2', 'NH3', 'CH4', 'O2', 'N2'];
+const EXAMPLE_GROUPS = {
+  'Atoms': ['H','He','Li','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Fe','Cu','Zn','Ag','Au'],
+  'Ions': ['Na+','K+','Mg2+','Ca2+','Al3+','Cl-','F-','O2-','S2-','OH-','NH4+','SO4 2-','NO3-','CO3 2-','CN-'],
+  'Molecules': ['H2','O2','N2','Cl2','H2O','CO2','NH3','CH4','HCl','SO2','SO3','BF3','H2SO4','C2H4','H2O2'],
+  'Ionic compounds': ['NaCl','MgCl2','CaCl2','Na2O','MgO','CaO','Al2O3','Na2S','KBr','NaOH','Ca(OH)2','Al2(SO4)3']
+};
+
+/* ============ Bohr / transfer scene engine ============ */
+function ringR(a, n) { const K = Math.max(a.before.length, a.after.length, 1); return a.R * (0.3 + 0.7 * (n + 1) / K); }
+function slotPos(a, n, s, clock) {
+  const slots = Math.max(a.before[n] || 0, a.after[n] || 0, 1), dir = n % 2 ? -1 : 1, w = 0.55 / Math.sqrt(n + 1);
+  const ang = -Math.PI / 2 + n * 0.45 + s * 2 * Math.PI / slots + dir * w * clock;
+  const r = ringR(a, n); return { x: a.x + r * Math.cos(ang), y: a.y + r * Math.sin(ang) };
+}
+function mkAtomActor(Z, charge, x, y, R, extra) {
+  return Object.assign({ kind: 'atom', Z, charge, x, y, R, before: C.speciesData(Z, 0).shells, after: C.speciesData(Z, charge).shells, sym: E[Z - 1].symbol }, extra || {});
+}
+function mkStaticActor(Z, charge, x, y, R, extra) {
+  const sh = C.speciesData(Z, charge).shells;
+  return Object.assign({ kind: 'atom', Z, charge, x, y, R, before: sh, after: sh, sym: E[Z - 1].symbol, fixed: true }, extra || {});
+}
+function buildFlights(actors, free) {
+  const donors = [], accs = [];
+  actors.forEach((a, i) => {
+    if (a.kind !== 'atom' || a.fixed) return;
+    const L = Math.max(a.before.length, a.after.length);
+    for (let n = L - 1; n >= 0; n--) { const dn = (a.after[n] || 0) - (a.before[n] || 0); for (let k = 0; k < -dn; k++) donors.push({ a: i, n, s: (a.before[n] || 0) - 1 - k }); }
+    for (let n = 0; n < L; n++) { const dn = (a.after[n] || 0) - (a.before[n] || 0); for (let k = 0; k < dn; k++) accs.push({ a: i, n, s: (a.before[n] || 0) + k }); }
+  });
+  actors.forEach((a, i) => { if (a.kind === 'poly' && a.accept) for (let k = 0; k < a.accept; k++) accs.push({ a: i, poly: true, k, m: a.accept }); });
+  const fl = [];
+  if (free) { donors.forEach(d => fl.push({ from: d, to: null })); accs.forEach(d => fl.push({ from: null, to: d })); }
+  else if (donors.length === accs.length) donors.forEach((d, i) => fl.push({ from: d, to: accs[i] }));
+  const n = fl.length;
+  fl.forEach((f, i) => { f.t0 = 0.12 + i * (0.72 / Math.max(n, 1)); f.t1 = Math.min(0.97, f.t0 + Math.min(0.32, 0.72 / Math.max(n, 1) * 1.5 + 0.06)); });
+  return fl;
+}
+function polyPoint(a, k, m) { return { x: a.x - a.R * 0.62, y: a.y + (k - (m - 1) / 2) * 12 }; }
+function freePoint(a, isOut, idx) { return { x: a.x + (isOut ? 1 : -1) * a.R * 2.0, y: a.y - a.R * (0.75 - 0.35 * (idx % 3)) }; }
+
+/* draws all actors for scene progress p; returns {svg, hits, shells} */
+function drawScene(actors, flights, p, clock, opts) {
+  opts = opts || {};
+  const out = [], hits = [], shellHits = [], flying = [];
+  actors.forEach((a, ai) => {
+    if (a.kind === 'poly') { out.push(drawPoly(a, ai, flights, p)); return; }
+    const L = Math.max(a.before.length, a.after.length, 1), er = Math.max(3.2, Math.min(8, a.R * 0.058));
+    const occCount = [];
+    let total = 0;
+    const els = [];
+    for (let n = 0; n < L; n++) {
+      const slots = Math.max(a.before[n] || 0, a.after[n] || 0), occ = [];
+      for (let s = 0; s < slots; s++) {
+        let o = s < (a.before[n] || 0), target = false;
+        flights.forEach(f => {
+          if (f.from && f.from.a === ai && f.from.n === n && f.from.s === s && p >= f.t0) o = false;
+          if (f.to && f.to.a === ai && !f.to.poly && f.to.n === n && f.to.s === s) { target = true; if (p >= f.t1) o = true; }
+        });
+        occ.push({ o, target });
+      }
+      occCount[n] = occ.filter(x => x.o).length; total += occCount[n];
+      els.push(occ);
+    }
+    for (let n = 0; n < L; n++) {
+      const r = ringR(a, n), cnt = occCount[n];
+      if (cnt > 0) out.push('<circle cx="' + a.x + '" cy="' + a.y + '" r="' + r + '" fill="none" stroke="#8fa3d9" stroke-opacity=".75" stroke-width="' + (opts.big ? 2 : 1.4) + '"/>');
+      else if (p < 1 && !opts.static) out.push('<circle cx="' + a.x + '" cy="' + a.y + '" r="' + r + '" fill="none" stroke="#8fa3d9" stroke-opacity=".3" stroke-dasharray="4 5"/>');
+      if (opts.big || opts.labels) out.push('<text x="' + (a.x + r * 0.71 + 4) + '" y="' + (a.y - r * 0.71 - 3) + '" fill="#9fb0da" font-size="' + (opts.big ? 15 : 11) + '" font-family="Georgia,serif">' + (C.SHELL_LETTERS[n] || n + 1) + '</text>');
+      shellHits.push({ cx: a.x, cy: a.y, r, n, ai });
+      els[n].forEach((sl, s) => {
+        const pt = slotPos(a, n, s, clock);
+        if (sl.o) {
+          out.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="' + er + '" fill="url(#gElectron)" stroke="#06607f" stroke-width=".8"/>');
+          hits.push({ x: pt.x, y: pt.y, r: er + 7, n, s, ai });
+        } else if (sl.target && p < 1) {
+          out.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="' + (er + 1.5) + '" fill="none" stroke="' + ELEC + '" stroke-dasharray="3 3" stroke-width="1.4"/>');
+        }
+      });
+    }
+    const nr = a.R * 0.2;
+    out.push('<circle cx="' + a.x + '" cy="' + a.y + '" r="' + nr + '" fill="url(#gProton)" stroke="#8c1f1b"/>');
+    out.push('<text x="' + a.x + '" y="' + (a.y + nr * 0.3) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="' + (nr * 0.72).toFixed(1) + '" font-family="system-ui,sans-serif">+' + a.Z + '</text>');
+    // label
+    const q = a.Z - total, sh = [], lab = a.sym + C.chargeText(q);
+    for (let n = 0; n < L; n++) if (occCount[n] || n < Math.max(...occCount.map((v, i) => v ? i + 1 : 0))) sh.push(occCount[n]);
+    const fs = opts.big ? 26 : clamp(a.R * 0.22, 13, 22);
+    out.push('<text x="' + a.x + '" y="' + (a.y + a.R + fs + 8) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="' + fs + '" font-weight="600">' + lab + (a.count > 1 ? ' <tspan fill="#ffd37a" font-size="' + fs * 0.75 + '">× ' + a.count + '</tspan>' : '') + '</text>');
+    out.push('<text x="' + a.x + '" y="' + (a.y + a.R + fs * 2 + 10) + '" text-anchor="middle" fill="#b9c6e8" font-size="' + (opts.big ? 15 : 12) + '" font-family="system-ui,sans-serif">' + (sh.length ? sh.join(', ') : 'no electrons') + ' · ' + (q === 0 ? 'neutral' : (q > 0 ? 'cation ' : 'anion ') + C.signed(q)) + '</text>');
+  });
+  // flights
+  flights.forEach((f, fi) => {
+    if (p < f.t0 || p >= f.t1) return;
+    const u = ease((p - f.t0) / (f.t1 - f.t0));
+    let A, B;
+    if (f.from) A = slotPos(actors[f.from.a], f.from.n, f.from.s, clock); else A = freePoint(actors[f.to.a], false, fi);
+    if (f.to) B = f.to.poly ? polyPoint(actors[f.to.a], f.to.k, f.to.m) : slotPos(actors[f.to.a], f.to.n, f.to.s, clock); else B = freePoint(actors[f.from.a], true, fi);
+    const x = lerp(A.x, B.x, u), y = lerp(A.y, B.y, u) - Math.sin(Math.PI * u) * 26;
+    const er = Math.max(4.5, Math.min(9, actors[0].R * 0.07));
+    const op = (!f.to && u > 0.8) ? (1 - u) * 5 : (!f.from && u < 0.2 ? u * 5 : 1);
+    flying.push('<g opacity="' + op.toFixed(2) + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (er + 5) + '" fill="' + ELEC + '" opacity=".25"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + er + '" fill="url(#gElectron)" stroke="#fff" stroke-width="1.2" filter="url(#glow)"/><text x="' + (x + er + 4).toFixed(1) + '" y="' + (y - er).toFixed(1) + '" fill="#bff4ff" font-size="13" font-weight="700">e⁻</text></g>');
+  });
+  return { svg: out.join('') + flying.join(''), hits, shellHits };
+}
+function drawPoly(a, ai, flights, p) {
+  let arrived = 0; flights.forEach(f => { if (f.to && f.to.a === ai && p >= f.t1) arrived++; });
+  const q = a.fixedCharge !== undefined ? a.fixedCharge : -arrived;
+  const w = a.R * 1.5, h = a.R * 1.0, done = (a.fixedCharge !== undefined) || (a.accept && arrived >= a.accept);
+  return '<g><rect x="' + (a.x - w / 2) + '" y="' + (a.y - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + (h / 2.2) + '" fill="rgba(25,195,240,.08)" stroke="' + (done ? ELEC : '#8fa3d9') + '" stroke-width="2" ' + (done ? '' : 'stroke-dasharray="6 5"') + '/>' +
+    '<text x="' + a.x + '" y="' + (a.y + 8) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="' + clamp(a.R * 0.34, 16, 28) + '">' + esc(a.text) + '</text>' +
+    '<text x="' + a.x + '" y="' + (a.y + h / 2 + 30) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="' + clamp(a.R * 0.22, 14, 22) + '" font-weight="600">' + esc(a.text) + C.chargeText(q) + (a.count > 1 ? ' <tspan fill="#ffd37a">× ' + a.count + '</tspan>' : '') + '</text>' +
+    '<text x="' + a.x + '" y="' + (a.y + h / 2 + 50) + '" text-anchor="middle" fill="#b9c6e8" font-size="12">group of covalently bonded atoms · ' + (q === 0 ? 'neutral' : (q > 0 ? 'cation ' : 'anion ') + C.signed(q)) + '</text></g>';
+}
+function sceneSVG(W, H, inner) { return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Animated visualization" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>'; }
+
+/* ============ Lewis structure drawing ============ */
+const SLOTS = { 2: [180, 0], 3: [150, 30, 270], 4: [180, 0, 270, 90], 5: [270, 90, 180, 0, 45], 6: [270, 90, 180, 0, 225, 315] };
+const rad = d => d * Math.PI / 180;
+const angDiff = (a, b) => { let d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; };
+function layoutLewis(L) {
+  const U = 64, pos = [];
+  if (L.layout) { L.layout.xy.forEach(p => pos.push({ x: p[0] * U * 1.05, y: p[1] * U * 1.05 })); return pos; }
+  const c = L.central; pos[c] = { x: 0, y: 0 };
+  const nb = L.bonds.filter(b => b.a === c || b.b === c).map(b => b.a === c ? b.b : b.a);
+  const sn = nb.length + L.atoms[c].lp;
+  const slots = nb.length === 1 ? [L.atoms[nb[0]].sym === 'H' ? 180 : 0] : SLOTS[clamp(sn, 2, 6)];
+  nb.forEach((j, k) => {
+    const r = rad(slots[k]); pos[j] = { x: Math.cos(r) * U, y: Math.sin(r) * U };
+    L.bonds.forEach(b => { if (b.a !== j && b.b !== j) return; const k2 = b.a === j ? b.b : b.a; if (k2 === c || pos[k2]) return; pos[k2] = { x: pos[j].x + Math.cos(r) * U * 0.85, y: pos[j].y + Math.sin(r) * U * 0.85 }; });
+  });
+  return pos;
+}
+function lpAngles(bondAngles, k) {
+  if (k <= 0) return [];
+  let cand = [];
+  for (const t of [38, 30, 22, 14]) { cand = []; for (let a = 0; a < 360; a += 15) if (bondAngles.every(b => angDiff(a, b) >= t)) cand.push(a); if (cand.length >= k) break; }
+  const chosen = [];
+  for (let n = 0; n < k; n++) {
+    let best = null, bd = -1;
+    cand.forEach(a => { if (chosen.indexOf(a) >= 0) return; const d = Math.min(360, ...bondAngles.concat(chosen).map(b => angDiff(a, b))); if (d > bd + 1e-9) { bd = d; best = a; } });
+    if (best === null) break; chosen.push(best);
+  }
+  return chosen;
+}
+function atomBondAngles(L, pos, i) {
+  return L.bonds.filter(b => b.a === i || b.b === i).map(b => { const j = b.a === i ? b.b : b.a; return Math.atan2(pos[j].y - pos[i].y, pos[j].x - pos[i].x) * 180 / Math.PI; }).map(a => (a + 360) % 360);
+}
+function lewisInner(L, charge, opts) {
+  opts = opts || {};
+  const pos = opts.pos || layoutLewis(L), out = [];
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  pos.forEach(p => { x0 = Math.min(x0, p.x - 38); x1 = Math.max(x1, p.x + 38); y0 = Math.min(y0, p.y - 38); y1 = Math.max(y1, p.y + 38); });
+  L.bonds.forEach(b => {
+    const A = pos[b.a], B = pos[b.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, px = -uy, py = ux;
+    const ra = L.atoms[b.a].sym === 'H' ? 13 : 17, rb = L.atoms[b.b].sym === 'H' ? 13 : 17;
+    if (opts.dots) {
+      for (let k = 0; k < b.order; k++) { const off = (k - (b.order - 1) / 2) * 9, mx = (A.x + B.x) / 2 + px * off, my = (A.y + B.y) / 2 + py * off;
+        [-4.5, 4.5].forEach(s => out.push('<circle cx="' + (mx + ux * s) + '" cy="' + (my + uy * s) + '" r="3.6" fill="#ffd37a"/>')); }
+    } else {
+      for (let k = 0; k < b.order; k++) { const off = (k - (b.order - 1) / 2) * 7;
+        out.push('<line x1="' + (A.x + ux * ra + px * off) + '" y1="' + (A.y + uy * ra + py * off) + '" x2="' + (B.x - ux * rb + px * off) + '" y2="' + (B.y - uy * rb + py * off) + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'); }
+    }
+  });
+  L.atoms.forEach((a, i) => {
+    const p = pos[i];
+    out.push('<text x="' + p.x + '" y="' + (p.y + 9) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="29" font-weight="600">' + a.sym + '</text>');
+    if (a.lp) lpAngles(atomBondAngles(L, pos, i), a.lp).forEach(ang => {
+      const r = a.sym === 'H' ? 22 : 25, cx = p.x + Math.cos(rad(ang)) * r, cy = p.y + Math.sin(rad(ang)) * r, tx = -Math.sin(rad(ang)) * 4.6, ty = Math.cos(rad(ang)) * 4.6;
+      out.push('<circle cx="' + (cx + tx) + '" cy="' + (cy + ty) + '" r="3.5" fill="' + ELEC + '"/><circle cx="' + (cx - tx) + '" cy="' + (cy - ty) + '" r="3.5" fill="' + ELEC + '"/>');
+    });
+    if (a.fc && opts.fc !== false) out.push('<g><circle cx="' + (p.x + 21) + '" cy="' + (p.y - 24) + '" r="10" fill="#0b1736" stroke="' + (a.fc > 0 ? '#ff9a62' : '#7fa8ff') + '" stroke-width="1.6"/><text x="' + (p.x + 21) + '" y="' + (p.y - 19.5) + '" text-anchor="middle" fill="' + (a.fc > 0 ? '#ffb48a' : '#a9c4ff') + '" font-size="13" font-weight="700">' + (Math.abs(a.fc) > 1 ? Math.abs(a.fc) : '') + (a.fc > 0 ? '+' : '−') + '</text></g>');
+  });
+  if (charge) {
+    out.push('<path d="M' + (x0 + 8) + ' ' + y0 + ' H' + x0 + ' V' + y1 + ' H' + (x0 + 8) + '" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M' + (x1 - 8) + ' ' + y0 + ' H' + x1 + ' V' + y1 + ' H' + (x1 - 8) + '" fill="none" stroke="#fff" stroke-width="2.5"/>');
+    out.push('<text x="' + (x1 + 6) + '" y="' + (y0 + 14) + '" fill="#fff" font-family="Georgia,serif" font-size="24" font-weight="600">' + (Math.abs(charge) > 1 ? Math.abs(charge) : '') + (charge > 0 ? '+' : '−') + '</text>');
+    x1 += 40;
+  }
+  return { svg: out.join(''), x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
+}
+function fitSVG(inner, W, H, bbox, pad) {
+  pad = pad || 40;
+  const s = Math.min((W - 2 * pad) / bbox.w, (H - 2 * pad) / bbox.h, 1.5), cx = (bbox.x0 + bbox.x1) / 2, cy = (bbox.y0 + bbox.y1) / 2;
+  return sceneSVG(W, H, '<g transform="translate(' + (W / 2) + ' ' + (H / 2) + ') scale(' + s.toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')">' + inner + '</g>');
+}
+/* Lewis dot symbol for a single atom/ion */
+const DOT_SPOTS = { top: [[-7, -34], [7, -34]], right: [[34, -7], [34, 7]], bottom: [[7, 34], [-7, 34]], left: [[-34, 7], [-34, -7]] };
+function dotSymbol(sym, n, cx, cy, size, opts) {
+  opts = opts || {};
+  const out = []; const sides = ['top', 'right', 'bottom', 'left'], spots = [];
+  if (sym === 'He' && n === 2) { spots.push(DOT_SPOTS.top[0], DOT_SPOTS.top[1]); }
+  else { sides.forEach(s => spots.push(DOT_SPOTS[s][0])); sides.forEach(s => spots.push(DOT_SPOTS[s][1])); }
+  out.push('<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="' + size + '" font-weight="600">' + sym + '</text>');
+  for (let i = 0; i < n && i < 8; i++) out.push('<circle cx="' + (cx + spots[i][0]) + '" cy="' + (cy + spots[i][1]) + '" r="4.6" fill="' + (opts.color || ELEC) + '"/>');
+  if (opts.charge) {
+    out.push('<path d="M' + (cx - 54) + ' ' + (cy - 56) + ' H' + (cx - 64) + ' V' + (cy + 56) + ' H' + (cx - 54) + '" fill="none" stroke="#fff" stroke-width="3"/><path d="M' + (cx + 54) + ' ' + (cy - 56) + ' H' + (cx + 64) + ' V' + (cy + 56) + ' H' + (cx + 54) + '" fill="none" stroke="#fff" stroke-width="3"/>');
+    out.push('<text x="' + (cx + 72) + '" y="' + (cy - 40) + '" fill="#fff" font-family="Georgia,serif" font-size="30" font-weight="600">' + (Math.abs(opts.charge) > 1 ? Math.abs(opts.charge) : '') + (opts.charge > 0 ? '+' : '−') + '</text>');
+  }
+  return out.join('');
+}
+
+/* ============ covalent bond-formation scene ============ */
+const ECOL = ['url(#gElectron)', 'url(#gAmber)', 'url(#gViolet)'];
+function covalentScene(L, p, clock) {
+  const pos = layoutLewis(L), n = L.atoms.length, out = [];
+  const cx = pos.reduce((s, q) => s + q.x, 0) / n, cy = pos.reduce((s, q) => s + q.y, 0) / n;
+  const uniq = [...new Set(L.atoms.map(a => a.sym))];
+  const cidx = i => uniq.length === 1 ? i % 2 : uniq.indexOf(L.atoms[i].sym) % 3;
+  const e = ease((p - 0.15) / 0.65);
+  const cur = pos.map(q => ({ x: lerp(q.x + (q.x - cx) * 0.95 + (q.x === cx ? 0 : 0), q.x, e), y: lerp(q.y + (q.y - cy) * 0.95, q.y, e) }));
+  if (pos.length === 2 || true) { /* nothing */ }
+  const parts = [];
+  L.atoms.forEach((a, i) => {
+    const q = cur[i];
+    parts.push('<circle cx="' + q.x + '" cy="' + q.y + '" r="' + (a.sym === 'H' ? 17 : 21) + '" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.35)"/>');
+    parts.push('<text x="' + q.x + '" y="' + (q.y + 9) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="27" font-weight="600">' + a.sym + '</text>');
+    if (a.lp) lpAngles(atomBondAngles(L, pos, i), a.lp).forEach(ang => {
+      const r = 31, x = q.x + Math.cos(rad(ang)) * r, y = q.y + Math.sin(rad(ang)) * r, tx = -Math.sin(rad(ang)) * 4.6, ty = Math.cos(rad(ang)) * 4.6;
+      [1, -1].forEach(sg => parts.push('<circle cx="' + (x + sg * tx) + '" cy="' + (y + sg * ty) + '" r="4" fill="' + ECOL[cidx(i)] + '" stroke="#033" stroke-width=".5"/>'));
+    });
+  });
+  L.bonds.forEach(b => {
+    const A = cur[b.a], B = cur[b.b], FA = pos[b.a], FB = pos[b.b];
+    const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, px = -uy, py = ux;
+    for (let k = 0; k < b.order; k++) {
+      const off = (k - (b.order - 1) / 2) * 11;
+      [[b.a, A, 1, -4.5], [b.b, B, -1, 4.5]].forEach(([idx, P, dir, sh]) => {
+        const sx = P.x + ux * dir * 30 + px * off, sy = P.y + uy * dir * 30 + py * off;
+        const ex = (A.x + B.x) / 2 + px * off + ux * sh, ey = (A.y + B.y) / 2 + py * off + uy * sh;
+        const t = ease((p - 0.2) / 0.55), x = lerp(sx, ex, t), y = lerp(sy, ey, t);
+        parts.push('<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + ECOL[cidx(idx)] + '" stroke="#033" stroke-width=".5"' + (t > 0.98 ? ' filter="url(#glow)"' : '') + '/>');
+      });
+    }
+    if (p > 0.8) parts.push('<ellipse cx="' + (A.x + B.x) / 2 + '" cy="' + (A.y + B.y) / 2 + '" rx="' + (d * 0.36) + '" ry="' + (7 + b.order * 6) + '" transform="rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + ' ' + (A.x + B.x) / 2 + ' ' + (A.y + B.y) / 2 + ')" fill="none" stroke="#ffd37a" stroke-opacity="' + (0.6 * ease((p - 0.8) / 0.2)) + '" stroke-dasharray="4 4"/>');
+  });
+  return parts.join('');
+}
+function covalentBBox(L) { const pos = layoutLewis(L); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const n = pos.length, cx = pos.reduce((s, q) => s + q.x, 0) / n, cy = pos.reduce((s, q) => s + q.y, 0) / n;
+  pos.forEach(q => { [q.x, q.x + (q.x - cx) * .95].forEach(x => { x0 = Math.min(x0, x - 50); x1 = Math.max(x1, x + 50); }); [q.y, q.y + (q.y - cy) * .95].forEach(y => { y0 = Math.min(y0, y - 50); y1 = Math.max(y1, y + 50); }); });
+  return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 }; }
+
+/* ============ ionic lattice & formula unit ============ */
+function ionColor(q) { return q > 0 ? ['#ffb48a', '#e8703a'] : ['#a9c4ff', '#2f6fe0']; }
+function ionBall(x, y, r, label, q, pulse) {
+  const c = ionColor(q);
+  return '<g><circle cx="' + x + '" cy="' + y + '" r="' + (r + pulse) + '" fill="' + c[1] + '" fill-opacity=".85" stroke="' + c[0] + '" stroke-width="2"/><text x="' + x + '" y="' + (y + r * 0.3) + '" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="' + (r * 0.7) + '" font-weight="600">' + label + '</text></g>';
+}
+function formulaUnitSVG(m, clock) {
+  const W = 900, H = 360, cats = [], ans = [];
+  m.cations.forEach(c => { for (let i = 0; i < Math.min(c.count, 6); i++) cats.push(c); });
+  m.anions.forEach(c => { for (let i = 0; i < Math.min(c.count, 6); i++) ans.push(c); });
+  const out = [], pulse = Math.sin(clock * 2.2) * 1.5;
+  const cy = (i, n) => H / 2 + (i - (n - 1) / 2) * Math.min(86, 290 / Math.max(n, 1));
+  const r = Math.min(40, 120 / Math.max(cats.length, ans.length, 1) + 18);
+  cats.forEach((c, i) => ans.forEach((a, j) => out.push('<line x1="270" y1="' + cy(i, cats.length) + '" x2="630" y2="' + cy(j, ans.length) + '" stroke="#ffd37a" stroke-opacity=".28" stroke-dasharray="6 6"/>')));
+  cats.forEach((c, i) => out.push(ionBall(270, cy(i, cats.length), r, esc(c.label), c.charge, pulse)));
+  ans.forEach((a, j) => out.push(ionBall(630, cy(j, ans.length), r, esc(a.label), a.charge, pulse)));
+  out.push('<text x="450" y="' + (H - 18) + '" text-anchor="middle" fill="#ffd37a" font-size="17" font-family="Georgia,serif">' + esc(m.chargeEquation) + ' — electrostatic attraction between opposite charges</text>');
+  out.push('<text x="270" y="30" text-anchor="middle" fill="#ffb48a" font-size="16">cation' + (cats.length > 1 ? 's' : '') + ' (+)</text><text x="630" y="30" text-anchor="middle" fill="#a9c4ff" font-size="16">anion' + (ans.length > 1 ? 's' : '') + ' (−)</text>');
+  return sceneSVG(W, H, out.join(''));
+}
+function latticeSVG(m, clock) {
+  const W = 900, H = 380, out = [], [c, a] = m.ratio, cl = m.cations[0], an = m.anions[0];
+  const cols = 8, rows = 5, cell = 78, ox = (W - (cols - 1) * cell) / 2, oy = 58, seq = [];
+  const per = c + a, pattern = [];
+  for (let i = 0; i < per; i++) pattern.push('a');
+  for (let k = 0; k < c; k++) pattern[Math.floor(k * per / c + (per / c) / 2) % per] = 'c';
+  const grid = [];
+  for (let r = 0; r < rows; r++) { grid[r] = []; for (let q = 0; q < cols; q++) grid[r][q] = pattern[(q + r * (c === a ? 1 : Math.max(1, Math.floor(per / 2)))) % per]; }
+  const pulse = Math.sin(clock * 2) * 1.2;
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const x = ox + q * cell, y = oy + r * cell * 0.82;
+    [[1, 0], [0, 1]].forEach(([dx, dy]) => { const r2 = r + dy, q2 = q + dx; if (r2 < rows && q2 < cols && grid[r2][q2] !== grid[r][q]) out.push('<line x1="' + x + '" y1="' + y + '" x2="' + (ox + q2 * cell) + '" y2="' + (oy + r2 * cell * 0.82) + '" stroke="#ffd37a" stroke-opacity=".35"/>'); });
+  }
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const isC = grid[r][q] === 'c', ion = isC ? cl : an, rr = isC ? 22 : 26;
+    out.push(ionBall(ox + q * cell, oy + r * cell * 0.82, rr, esc(ion.type === 'mono' ? ion.sym : ion.label.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, '')), ion.charge, pulse));
+  }
+  out.push('<text x="450" y="' + (H - 12) + '" text-anchor="middle" fill="#b9c6e8" font-size="14">Schematic 2D slice of the ionic lattice (cation : anion = ' + c + ' : ' + a + '). Real lattices are three-dimensional.</text>');
+  return sceneSVG(W, H, out.join(''));
+}
+function metallicSVG(m, clock) {
+  const W = 900, H = 340, out = [], sym = m.el.symbol, q = Math.max(1, (m.valence.main ? m.valence.count : m.valence.count || 1));
+  const cols = 7, rows = 3, cell = 100, ox = (W - (cols - 1) * cell) / 2, oy = 90;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push(ionBall(ox + c * cell + (r % 2) * 0, oy + r * 80, 26, sym + '<tspan font-size="11" dy="-9">' + (q > 1 ? q : '') + '+</tspan>', 1, 0));
+  for (let i = 0; i < 26; i++) {
+    const x = 60 + ((i * 97 + clock * (40 + (i % 5) * 9)) % (W - 120)), y = 50 + (Math.sin(clock * 1.3 + i * 1.7) * 0.5 + 0.5) * 230;
+    out.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="url(#gElectron)" stroke="#06607f" stroke-width=".6"/>');
+  }
+  out.push('<text x="450" y="' + (H - 12) + '" text-anchor="middle" fill="#b9c6e8" font-size="14">Metallic bonding: positive ions in a sea of delocalised (free-moving) valence electrons</text>');
+  return sceneSVG(W, H, out.join(''));
+}
+
+/* ============ 3D molecule (canvas, own projection, no libraries) ============ */
+const CPK = { H: '#f2f4ff', C: '#8d97a8', N: '#4f6dff', O: '#ff5a52', F: '#6fe08a', Cl: '#3fcf5c', Br: '#b9532a', I: '#8a3fc7', S: '#f3d33a', P: '#ff9d3a', B: '#ffb0b0', Si: '#c8a47a', Xe: '#7bd6e8', Be: '#7fd67f', Se: '#d9822b', As: '#b88ad9' };
+function make3D(L, geom) {
+  if (!L || !geom || !geom.xyz) return null;
+  const SC = 1.05, atoms = L.atoms.map((a, i) => { const p = geom.xyz[i] || [0, 0, 0]; return { x: p[0] * SC, y: p[1] * SC, z: p[2] * SC, sym: a.sym, r: a.sym === 'H' ? 0.3 : 0.2 + C.covR(a.sym) * 0.28 }; });
+  const lps = [];
+  if (geom.lpDirs && L.central !== null) geom.lpDirs.forEach(d => lps.push({ x: d[0], y: d[1], z: d[2] }));
+  return { atoms, bonds: L.bonds.map(b => ({ a: b.a, b: b.b, order: b.order })), lps, center: L.central };
+}
+function draw3D(cv, mol, st) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!mol) return;
+  const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+  let ext = 1; mol.atoms.forEach(a => ext = Math.max(ext, Math.hypot(a.x, a.y, a.z) + a.r));
+  const S = (Math.min(W, H) * 0.36 / ext) * st.zoom, persp = 9;
+  const proj = (x, y, z) => { let x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; const f = persp / (persp - z2); return { x: W / 2 + x1 * S * f, y: H / 2 + y1 * S * f, z: z2, f }; };
+  const P = mol.atoms.map(a => proj(a.x, a.y, a.z)), items = [];
+  mol.bonds.forEach(b => items.push({ z: (P[b.a].z + P[b.b].z) / 2 - 0.01, t: 'b', b }));
+  mol.atoms.forEach((a, i) => items.push({ z: P[i].z, t: 'a', i }));
+  if (st.lp && mol.center !== null && mol.center !== undefined) mol.lps.forEach(l => { const c = mol.atoms[mol.center]; const q = proj(c.x + l.x * 0.9, c.y + l.y * 0.9, c.z + l.z * 0.9); items.push({ z: q.z, t: 'l', q, c: P[mol.center] }); });
+  items.sort((a, b) => a.z - b.z);
+  items.forEach(it => {
+    if (it.t === 'b') {
+      const A = P[it.b.a], B = P[it.b.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, n = st.multi ? it.b.order : 1;
+      for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * 7 * ((A.f + B.f) / 2); ctx.beginPath(); ctx.moveTo(A.x + nx * o, A.y + ny * o); ctx.lineTo(B.x + nx * o, B.y + ny * o); ctx.strokeStyle = '#cfd8f3'; ctx.lineWidth = 5 * (A.f + B.f) / 2; ctx.lineCap = 'round'; ctx.stroke(); }
+    } else if (it.t === 'a') {
+      const a = mol.atoms[it.i], p = P[it.i], r = a.r * S * p.f * 0.9, col = CPK[a.sym] || '#b78cf0';
+      const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.25, col); g.addColorStop(1, '#10162e');
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = g; ctx.fill();
+      if (st.labels) { ctx.fillStyle = (a.sym === 'H') ? '#0b1736' : '#fff'; ctx.font = 'bold ' + Math.max(12, r * 0.8) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a.sym, p.x, p.y + 1); }
+    } else {
+      const q = it.q; ctx.beginPath(); ctx.ellipse(q.x, q.y, 24 * q.f, 15 * q.f, Math.atan2(q.y - it.c.y, q.x - it.c.x), 0, 7); ctx.fillStyle = 'rgba(25,195,240,.28)'; ctx.fill(); ctx.strokeStyle = 'rgba(25,195,240,.9)'; ctx.stroke();
+      ctx.fillStyle = '#e6fbff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(':', q.x, q.y);
+    }
+  });
+}
+
+/* ============ shared HTML helpers ============ */
+const kv = rows => '<dl class="kv">' + rows.filter(Boolean).map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>';
+const SHELL_NAME = n => C.SHELL_LETTERS[n - 1] || ('n=' + n);
+const fmtF = C.fmtFormula;
+function setViz(body, before, renderer, after) {
+  body.innerHTML = (before || '') + '<div id="viz"></div>' + (after || '');
+  state.renderer = renderer; state.dirty = true;
+}
+const progress = clock => clamp(clock / DUR, 0, 1);
+const legend = '<div class="legend"><span><i class="dot d-p"></i>Proton (+) — red, in nucleus</span><span><i class="dot d-n"></i>Neutron (0) — blue, in nucleus</span><span><i class="dot d-e"></i>Electron (−) — cyan</span><span><i class="dot d-a"></i>Shared / transferred electrons — amber or violet</span></div>';
+function uniqueSpecies(m) {
+  if (m.kind === 'ionic') return m.cations.concat(m.anions).filter(i => i.type === 'mono').map(i => ({ Z: i.Z, charge: i.charge, count: i.count }));
+  if (m.atoms) return Object.keys(m.atoms).map(s => ({ Z: C.BY_SYMBOL[s].Z, charge: 0, count: m.atoms[s] }));
+  return [];
+}
+
+/* ============ tab: Bohr shells ============ */
+function tabBohr(m, body) {
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const a = mkStaticActor(m.Z, m.charge, 450, 270, 215);
+    const sp = m.species;
+    const rows = sp.shells.map((v, i) => '<span>' + SHELL_NAME(i + 1) + ' (n=' + (i + 1) + ')</span><div class="bar"><i style="width:' + (100 * v / (2 * (i + 1) * (i + 1))).toFixed(0) + '%"></i></div><b>' + v + ' / ' + 2 * (i + 1) * (i + 1) + '</b>').join('');
+    setViz(body, legend, c => { const r = drawScene([a], [], 1, c, { big: true, static: true, labels: true }); return { svg: sceneSVG(900, 560, r.svg), hits: r.hits, shellHits: r.shellHits }; },
+      '<div class="panel"><h3>Shell distribution: ' + (sp.shells.join(', ') || '—') + '</h3><div class="shellbar">' + rows + '</div><p style="margin:8px 0 0;color:#b9c6e8">Click an electron or a shell for details. Bohr diagrams are a simplified model — see the note below.</p></div>');
+    $('#detail').innerHTML = 'Click an <b>electron</b> or a <b>shell ring</b> to see its details.';
+  } else {
+    const sp = uniqueSpecies(m), W = 960, H = 400, n = sp.length;
+    const R = Math.min(125, W / n * 0.34);
+    const actors = sp.map((s, i) => (m.kind === 'ionic' ? mkStaticActor : mkStaticActor)(s.Z, s.charge, W * (i + 0.5) / n, 175, R, { count: s.count }));
+    let polys = m.kind === 'ionic' ? m.cations.concat(m.anions).filter(i => i.type === 'poly') : [];
+    const ps = polys.map((p, i) => ({ kind: 'poly', x: 0, y: 175, R: 90, text: fmtF(p.f), fixedCharge: p.charge, count: p.count }));
+    const all = actors.concat(ps); all.forEach((a, i) => { a.x = W * (i + 0.5) / all.length; });
+    const note = m.kind === 'ionic' ? 'The ions that make up ' + m.formula + ' (each ion has a full outer shell). Polyatomic ions are groups of covalently bonded atoms.' : 'The separate atoms before bonding. Their outer-shell (valence) electrons are the ones that take part in bonding.';
+    setViz(body, legend, c => { const r = drawScene(all, [], 1, c, { static: true, labels: true }); return { svg: sceneSVG(W, H, r.svg) }; }, '<div class="panel"><h3>' + (m.kind === 'ionic' ? 'Ions in ' : 'Atoms in ') + m.formula + '</h3><p style="margin:0;color:#cdd8f5">' + note + '</p></div>');
+    $('#detail').innerHTML = 'Switch to <b>Ion Formation</b> or <b>Bonding</b> to see how the electrons move or are shared.';
+  }
+}
+
+/* ============ tab: orbital configuration ============ */
+function boxesHTML(sp) {
+  return '<div class="orbs">' + sp.boxes.map(g => '<div class="orow"><span class="olab">' + g.sub + '</span><span>' + g.boxes.map(b => '<span class="obox' + (b.up && b.down ? ' full' : '') + '" aria-label="' + (b.up && b.down ? 'paired' : b.up ? 'one electron' : 'empty') + '">' + (b.up ? '↑' : '') + (b.down ? '↓' : '') + '</span>').join('') + '</span><span style="color:#9fb0da;font-size:.85rem">' + g.count + ' e⁻</span></div>').join('') + '</div>';
+}
+function cfgBlock(sp, title) {
+  const sh = sp.shells.map((v, i) => '<tr><td>' + SHELL_NAME(i + 1) + ' (n = ' + (i + 1) + ')</td><td>' + v + '</td><td>' + 2 * (i + 1) * (i + 1) + '</td></tr>').join('');
+  return '<div class="panel"><h3>' + title + '</h3><div class="cfg">' + sp.config.full + '</div>' + (sp.config.short !== sp.config.full ? '<div style="color:#b9c6e8">Short form: <span class="bigtext">' + sp.config.short + '</span></div>' : '') +
+    (sp.electrons ? '<h3 style="margin-top:12px">Orbital notation</h3>' + boxesHTML(sp) : '') +
+    '<table style="margin-top:12px"><tr><th>Shell</th><th>Electrons</th><th>Max 2n²</th></tr>' + sh + '</table></div>';
+}
+function tabOrbital(m, body) {
+  let h = '';
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    h += cfgBlock(m.species, m.species.label + ' — ' + m.species.electrons + ' electrons');
+    if (m.kind === 'ion') h += cfgBlock(m.neutral, 'For comparison: neutral ' + m.el.symbol + ' atom');
+  } else {
+    const seen = {};
+    if (m.kind === 'ionic') m.cations.concat(m.anions).forEach(i => { if (i.type === 'mono' && !seen[i.label]) { seen[i.label] = 1; h += cfgBlock(i.species, i.label + ' ion (in ' + m.formula + ')'); h += cfgBlock(i.neutral, i.sym + ' atom (before reacting)'); } });
+    else uniqueSpecies(m).forEach(s => { const sp = C.speciesData(s.Z, 0); h += cfgBlock(sp, sp.el.name + ' atom (' + sp.el.symbol + ')'); });
+  }
+  h += '<div class="panel"><h3>Filling order (Aufbau): ' + C.ORDER.join(' → ') + '</h3>' +
+    '<details><summary>Aufbau principle</summary><p>Electrons occupy the lowest-energy subshell available first, which is why 4s fills before 3d.</p></details>' +
+    '<details><summary>Pauli exclusion principle</summary><p>An orbital holds at most two electrons, and they must have opposite spins (↑↓).</p></details>' +
+    '<details><summary>Hund’s rule</summary><p>Electrons fill orbitals of the same subshell one at a time, all with parallel spins, before any pairing.</p></details>' +
+    '<details><summary>Why not just fill shells with 2n²?</summary><p>2n² (2, 8, 18, 32…) is the <em>maximum</em> a shell can hold, not the order of filling. Real filling follows orbital energies: 4s (in shell N) is lower in energy than 3d (in shell M), so potassium is 2,8,8,1 and not 2,8,9. Shell counts are always calculated from the real subshell configuration.</p></details>' +
+    '<details><summary>Exceptions</summary><p>Chromium ([Ar] 3d⁵ 4s¹) and copper ([Ar] 3d¹⁰ 4s¹) are well-known exceptions: half-filled and fully filled d subshells are especially stable.</p></details></div>';
+  body.innerHTML = h; state.renderer = null;
+  $('#detail').innerHTML = 'Orbital boxes: ↑ ↓ show electron spin; one arrow = unpaired electron.';
+}
+
+/* ============ tab: Lewis ============ */
+function ionicLewisSVG(m) {
+  const items = [], seen = {};
+  m.cations.concat(m.anions).forEach(i => { items.push(i); });
+  const parts = []; let x = 40; const H = 330;
+  items.forEach((ion, k) => {
+    if (k > 0) { parts.push('<text x="' + x + '" y="' + (H / 2 + 10) + '" text-anchor="middle" fill="#fff" font-size="34">+</text>'); x += 50; }
+    if (ion.count > 1) { parts.push('<text x="' + x + '" y="' + (H / 2 + 14) + '" fill="#ffd37a" font-size="34" font-family="Georgia,serif">' + ion.count + '</text>'); x += 36; }
+    if (ion.type === 'mono') {
+      const v = C.valenceInfo(ion.Z), dots = ion.charge < 0 ? (v.main ? v.count : 0) - ion.charge : 0;
+      if (ion.charge > 0) { parts.push(dotSymbol(ion.sym, 0, x + 50, H / 2, 54, { charge: 0 })); parts.push('<text x="' + (x + 92) + '" y="' + (H / 2 - 24) + '" fill="#ffb48a" font-size="30" font-family="Georgia,serif" font-weight="600">' + (ion.charge > 1 ? ion.charge : '') + '+</text>'); x += 150; }
+      else { parts.push(dotSymbol(ion.sym, dots, x + 70, H / 2, 54, { charge: ion.charge })); x += 190; }
+    } else if (ion.lewis) {
+      const inner = lewisInner(ion.lewis, ion.charge), s = 0.82;
+      parts.push('<g transform="translate(' + (x - inner.x0 * s + 12) + ' ' + (H / 2 - ((inner.y0 + inner.y1) / 2) * s) + ') scale(' + s + ')">' + inner.svg + '</g>'); x += inner.w * s + 70;
+    } else { parts.push('<text x="' + x + '" y="' + (H / 2 + 10) + '" fill="#fff" font-size="30" font-family="Georgia,serif">[' + fmtF(ion.f) + ']' + C.chargeText(ion.charge) + '</text>'); x += 160; }
+  });
+  const W = Math.max(900, x + 20);
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Lewis structures of the ions">' + parts.join('') + '</svg>';
+}
+function lewisTable(m) {
+  const L = m.lewis;
+  const rows = L.atoms.map(a => '<tr><td>' + a.sym + '</td><td>' + a.V + '</td><td>' + a.bs + '</td><td>' + a.lp + '</td><td>' + (a.fc ? C.signed(a.fc) : '0') + '</td><td>' + (a.sym === 'H' ? 'duet (2)' : a.expanded ? 'expanded (' + a.count + ')' : a.deficient ? 'incomplete (' + a.count + ')' : 'octet (8)') + '</td></tr>').join('');
+  return '<div class="panel"><h3>How the structure is built</h3><ol style="margin:4px 0 8px;padding-left:20px"><li>Total valence electrons: ' + m.valenceTotal + (m.charge ? ' ' + C.signed(-m.charge).replace('+', '+ ').replace('−', '− ') + ' (charge ' + C.signed(m.charge) + ') = ' + m.valenceNet : '') + '</li><li>Connect atoms with single bonds (' + m.lewis.bonds.length + ' bonds use ' + 2 * m.lewis.bonds.length + ' electrons).</li><li>Place lone pairs on outer atoms, then the central atom.</li><li>If the central atom lacks an octet, turn lone pairs into double/triple bonds.</li><li>Check formal charges (formal charge = valence − nonbonding − bonds).</li></ol>' +
+    '<table><tr><th>Atom</th><th>Valence e⁻</th><th>Bonds</th><th>Lone pairs</th><th>Formal charge</th><th>Shell status</th></tr>' + rows + '</table>' +
+    '<p style="margin:8px 0 0">Bonding pairs: <b>' + m.bondPairs + '</b> · Lone pairs: <b>' + m.lonePairs + '</b> · Total valence electrons: <b>' + m.valenceNet + '</b></p>' +
+    (L.resonance ? '<p class="warn">Resonance: equivalent structures with the double bond in different positions exist; real bonds are intermediate.</p>' : '') +
+    '<p style="margin:6px 0 0;color:#9fb0da;font-size:.88rem">Assumed skeleton: the least electronegative non-hydrogen atom is central. Isomers with a different skeleton are not considered. Formal charge and oxidation state are different ideas.</p></div>';
+}
+function tabLewis(m, body) {
+  state.renderer = null;
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const v = C.valenceInfo(m.Z); let n, note = '', charge = 0;
+    const sp = m.species;
+    if (m.kind === 'atom') { n = v.main ? v.count : null; if (n === null) note = 'Transition and f-block metals do not follow the simple Lewis-dot rule; their bonding involves d (or f) electrons. ' + (v.note || ''); }
+    else { n = (v.main ? (m.charge < 0 ? v.count - m.charge : 0) : null); charge = m.charge; if (n === null) note = 'For transition-metal ions the d electrons matter; no simple dot symbol is drawn. ' + (v.note || ''); else if (m.charge > 0) note = 'The outer shell electrons have been lost, so the dot symbol shows no dots (the next shell down, ' + sp.shells[sp.shells.length - 1] + ' electrons, is now the outer shell).'; else note = 'The ion has ' + n + ' outer electrons, shown in brackets with the charge.'; }
+    const svg = n === null ? '<svg viewBox="0 0 400 200"><text x="200" y="110" text-anchor="middle" fill="#fff" font-size="54" font-family="Georgia,serif">' + m.el.symbol + C.chargeText(m.charge) + '</text></svg>' : '<svg viewBox="0 0 400 240">' + dotSymbol(m.el.symbol, n, 200, 120, 64, { charge }) + '</svg>';
+    body.innerHTML = '<div style="max-width:430px;margin:0 auto">' + svg + '</div><div class="panel"><h3>Lewis dot symbol</h3><p style="margin:0">' + (n === null ? '' : 'Dots show the ' + (m.kind === 'atom' ? 'valence electrons' : 'outer-shell electrons') + ' (' + n + '). They are placed one on each side first, then paired (Hund-style). ') + note + '</p></div>';
+  } else if (m.kind === 'ionic') {
+    body.innerHTML = '<div style="overflow-x:auto">' + ionicLewisSVG(m) + '</div><div class="panel"><h3>Lewis structures of the ions</h3><p style="margin:0">Metal cations have lost their outer electrons (no dots). Non-metal anions are shown with a full outer shell in square brackets with their charge. ' + m.formula + ' is neutral overall: ' + esc(m.chargeEquation) + '.</p></div>' +
+      m.cations.concat(m.anions).filter(i => i.type === 'poly').map(i => i.lewis ? '<div class="panel"><h3>' + i.label + ' (' + i.name + ')</h3><p style="margin:0">Valence electrons: ' + i.lewis.total + ' · Bonds: ' + i.lewis.bonds.reduce((s, b) => s + b.order, 0) + ' · Lone pairs: ' + i.lewis.atoms.reduce((s, a) => s + a.lp, 0) + '</p></div>' : '<div class="panel"><h3>' + i.label + '</h3><p style="margin:0">Lewis structure not available for this ion yet.</p></div>').join('');
+  } else if (!m.lewis) {
+    body.innerHTML = '<div class="panel"><h3>Lewis structure</h3><p class="warn" style="margin:0">' + esc(m.notice || '') + '</p><p style="margin:6px 0 0">' + esc(m.lewisError || '') + '</p></div>' + (m.valenceTotal !== null ? '<div class="panel"><p style="margin:0">Total valence electrons: <b>' + m.valenceNet + '</b></p></div>' : '');
+  } else {
+    const L = m.lewis, inner = lewisInner(L, m.charge, { dots: state.dots }), svg = fitSVG(inner.svg, 900, 460, inner, 50);
+    body.innerHTML = svg + '<div class="ctl"><label><input type="checkbox" id="dotsChk"' + (state.dots ? ' checked' : '') + '> Show each bonding pair as two dots</label></div>' + lewisTable(m);
+    $('#dotsChk').onchange = e => { state.dots = e.target.checked; tabLewis(m, body); };
+  }
+  $('#detail').innerHTML = 'Lines are shared pairs (bonds), cyan dots are lone pairs, small circled signs are formal charges.';
+}
+
+/* ============ tab: bonding ============ */
+function bondTable(m) {
+  const L = m.lewis;
+  return '<table><tr><th>Bond</th><th>Type</th><th>ΔEN</th><th>Character</th></tr>' + L.bonds.map(b => {
+    const A = C.BY_SYMBOL[L.atoms[b.a].sym], B = C.BY_SYMBOL[L.atoms[b.b].sym], d = Math.abs((A.en || 0) - (B.en || 0));
+    const dd = Math.round(d * 100) / 100;
+    return '<tr><td>' + A.symbol + ['', '–', '=', '≡'][b.order] + B.symbol + '</td><td>' + ['', 'single', 'double', 'triple'][b.order] + ' covalent</td><td>' + dd.toFixed(2) + '</td><td>' + (dd === 0 ? 'nonpolar' : dd < 0.4 ? 'nearly nonpolar' : 'polar (δ⁻ on ' + ((A.en || 0) > (B.en || 0) ? A.symbol : B.symbol) + ')') + '</td></tr>';
+  }).join('') + '</table>';
+}
+function tabBonding(m, body) {
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const e = m.el;
+    if (m.kind === 'atom' && e.isMetal) {
+      setViz(body, '', c => ({ svg: metallicSVG(m, c) }), '<div class="panel"><h3>Metallic bond</h3><p style="margin:0">' + e.bonding + ' Valence electrons are delocalised, so metals conduct electricity and are malleable.</p></div><div class="panel"><p style="margin:0">Next: enter a compound such as ' + suggestFor(m) + ' to see the metal react.</p></div>');
+    } else {
+      body.innerHTML = '<div class="panel"><h3>Typical bonding behaviour of ' + e.name.toLowerCase() + '</h3><p style="margin:0">' + (e.bonding || 'Mainly covalent bonding.') + '</p></div>' + (m.kind === 'ion' ? '<div class="panel"><p style="margin:0">' + m.species.label + ' is an ion; in compounds it is held by electrostatic attraction to oppositely charged ions. Try entering a compound containing it.</p></div>' : '<div class="panel"><p style="margin:0">Next: enter a compound such as ' + suggestFor(m) + '.</p></div>');
+      state.renderer = null;
+    }
+    $('#detail').innerHTML = 'Bonding type depends on the electronegativity difference between the atoms involved.';
+    return;
+  }
+  if (m.kind === 'ionic') {
+    const mode = state.latt || 'unit';
+    const pick = '<div class="ctl"><button class="pill" data-latt="unit" aria-pressed="' + (mode === 'unit') + '">Formula unit</button><button class="pill" data-latt="lattice" aria-pressed="' + (mode === 'lattice') + '">Ionic lattice</button></div>';
+    const facts = '<div class="panel"><h3>' + m.bondLabel + '</h3><p style="margin:0">' + m.bondDetail + (m.deltaEN !== undefined ? ' ΔEN = ' + m.deltaEN.toFixed(2) + '.' : '') + ' ' + m.formula + ' is an <b>ionic compound</b> with a lattice, not a discrete molecule.</p>' + (m.notes.length ? '<ul class="list">' + m.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</div>';
+    setViz(body, pick, c => ({ svg: mode === 'unit' ? formulaUnitSVG(m, c) : latticeSVG(m, c) }), facts);
+    body.querySelectorAll('[data-latt]').forEach(b => b.onclick = () => { state.latt = b.dataset.latt; tabBonding(m, body); });
+    $('#detail').innerHTML = 'Na⁺ and Cl⁻-type ions attract through <b>electrostatic force</b> — opposite charges attract.';
+    return;
+  }
+  if (!m.lewis) { body.innerHTML = '<div class="panel"><p class="warn" style="margin:0">' + esc(m.notice) + '</p></div>'; state.renderer = null; return; }
+  const L = m.lewis, allZero = L.atoms.every(a => a.fc === 0), bb = covalentBBox(L);
+  const info = '<div class="panel"><h3>' + m.bondType.label + '</h3><p style="margin:0 0 8px">' + m.bondType.detail + ' ' + (m.geometry ? 'The molecule is <b>' + (m.geometry.polar ? 'polar' : 'nonpolar') + '</b> overall.' : '') + '</p>' + bondTable(m) + (allZero ? '' : '<p class="warn">This structure contains formal charges / a coordinate (dative) bond, so a simple "one electron from each atom" animation is not shown — the final structure is displayed instead.</p>') + (m.notes.length ? '<p class="warn">' + m.notes.map(esc).join(' ') + '</p>' : '') + '</div>';
+  const colors = [...new Set(L.atoms.map(a => a.sym))].map((s, i) => '<span><i class="dot ' + ['d-e', 'd-a', ''][i % 3] + '" style="' + (i === 2 ? 'background:#a77bf0' : '') + '"></i>' + s + ' electrons</span>').join('');
+  setViz(body, '<div class="legend">' + colors + '<span>Shared pairs sit between the atoms</span></div>',
+    c => { const p = allZero ? progress(c) : 1; const inner = covalentScene(L, p, c); return { svg: fitSVG(inner, 900, 430, bb, 30) }; }, info);
+  $('#detail').innerHTML = 'Covalent bonding: each bond is a pair of electrons <b>shared</b> between two atoms.';
+}
+function suggestFor(m) {
+  const s = m.el.symbol, q = m.commonIons[0];
+  const map = { Na: 'NaCl', Mg: 'MgCl2', Ca: 'CaCl2', Cl: 'Cl2 or NaCl', O: 'H2O or O2', H: 'H2 or H2O', N: 'NH3 or N2', C: 'CH4 or CO2', Al: 'Al2O3', K: 'KBr', F: 'HCl-like HF', S: 'SO2', Li: 'LiF-like Na2O', Fe: 'Fe2O3', Cu: 'CuO' };
+  return map[s] || (q > 0 ? 'the oxide or chloride' : 'a compound containing it');
+}
+
+/* ============ tab: ion formation ============ */
+function miniCard(title, sp) {
+  return '<div class="mini"><h4>' + title + '</h4><div><span>Protons</span><b>' + sp.protons + '</b></div><div><span>Electrons</span><b>' + sp.electrons + '</b></div><div><span>Charge</span><b>' + (sp.charge ? C.signed(sp.charge) : '0') + '</b></div><div><span>Shells</span><b>' + (sp.shells.join(',') || '—') + '</b></div><div><span>Configuration</span><b>' + sp.config.short + '</b></div></div>';
+}
+const GLOSS = '<div class="panel"><h3>Ions</h3><ul class="list" style="margin:0"><li><b>Cation</b> = positive ion = atom has <b>lost</b> electron(s).</li><li><b>Anion</b> = negative ion = atom has <b>gained</b> electron(s).</li><li>Electrons are negative and protons are positive: losing electrons makes the particle more positive; gaining electrons makes it more negative.</li></ul></div>';
+function tabIon(m, body) {
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const opts = [...new Set(m.commonIons.concat(m.charge ? [m.charge] : []))];
+    let q = m.charge !== 0 ? m.charge : (state.ionPick !== null && opts.indexOf(state.ionPick) >= 0 ? state.ionPick : opts[0]);
+    if (m.kind === 'ion' && state.ionPick !== null && opts.indexOf(state.ionPick) >= 0) q = state.ionPick;
+    if (!q) {
+      body.innerHTML = '<div class="panel"><h3>No common simple ion</h3><p style="margin:0">' + m.el.name + ' ' + (m.el.category === 'Noble gas' ? 'has a full outer shell and does not normally form ions.' : 'normally bonds covalently rather than forming simple ions. You can still type a charge yourself, e.g. ' + m.el.symbol + '2+ .') + '</p></div>' + GLOSS; state.renderer = null; return; }
+    const act = mkAtomActor(m.Z, q, 450, 255, 175), fl = buildFlights([act], true);
+    const pills = opts.length > 1 ? '<div class="ctl">' + opts.map(o => '<button class="pill" data-ion="' + o + '" aria-pressed="' + (o === q) + '">' + m.el.symbol + C.chargeText(o) + '</button>').join('') + '</div>' : '';
+    const before = C.speciesData(m.Z, 0), after = C.speciesData(m.Z, q);
+    const txt = '<div class="eqline" style="text-align:center;margin:8px 0">' + C.ionEquation(m.Z, q) + '</div><div class="cols2">' + miniCard(m.el.name + ' atom', before) + miniCard(after.label + (q > 0 ? ' — cation' : ' — anion'), after) + '</div>' +
+      '<div class="panel"><p style="margin:0">' + (q > 0 ? m.el.name + ' <b>loses ' + q + ' electron' + (q > 1 ? 's' : '') + '</b> from its outer shell → charge ' + signed2(q) + ' (11 protons stay; fewer electrons).' : m.el.name + ' <b>gains ' + (-q) + ' electron' + (-q > 1 ? 's' : '') + '</b> into its outer shell → charge ' + signed2(q) + ' (protons stay; extra electrons).').replace('11 protons', before.protons + ' protons') + ' It then has ' + after.electrons + ' electrons: ' + after.shells.join(',') + (after.isoelectronic ? ' (like ' + after.isoelectronic + ').' : '.') + '</p></div>' + GLOSS;
+    setViz(body, pills + legend, c => { const r = drawScene([act], fl, progress(c), c, { big: true }); return { svg: sceneSVG(900, 560, r.svg) }; }, txt);
+    body.querySelectorAll('[data-ion]').forEach(b => b.onclick = () => { state.ionPick = +b.dataset.ion; state.clock = 0; state.playing = true; tabIon(m, body); });
+    $('#detail').innerHTML = 'Dashed circles mark empty places in a shell. Press <b>Reset</b> to replay.';
+    return;
+  }
+  if (m.kind === 'ionic') {
+    const W = 980, H = 440, inst = [];
+    const total = m.cations.reduce((s, c) => s + c.count, 0) + m.anions.reduce((s, c) => s + c.count, 0), collapse = total > 8;
+    m.cations.forEach(c => { for (let i = 0; i < (collapse ? 1 : c.count); i++) inst.push({ ion: c, role: 'c' }); });
+    m.anions.forEach(a => { for (let i = 0; i < (collapse ? 1 : a.count); i++) inst.push({ ion: a, role: 'a' }); });
+    const n = inst.length, R = Math.min(150, W / n * 0.36);
+    let actors = inst.map((it, i) => {
+      const x = W * (i + 0.5) / n, y = 190, ion = it.ion;
+      if (ion.type === 'mono') return mkAtomActor(ion.Z, ion.charge, x, y, R, { count: collapse ? ion.count : 1 });
+      return { kind: 'poly', x, y, R, text: fmtF(ion.f), accept: it.role === 'a' ? -ion.charge : 0, fixedCharge: it.role === 'c' ? ion.charge : undefined, count: collapse ? ion.count : 1 };
+    });
+    let fl = collapse ? [] : buildFlights(actors, false);
+    const note = collapse ? 'Many ions are involved, so one of each kind is shown.' : (fl.length ? '' : 'This compound contains a polyatomic cation such as NH₄⁺, which is already charged, so the final ions are shown.');
+    if (!fl.length) actors = actors.map(a => a.kind === 'atom' ? Object.assign({}, a, { before: a.after, fixed: true }) : a);
+    const steps = '<div class="panel"><h3>Electron transfer</h3><ul class="list" style="margin:0">' + m.equations.map(e => '<li class="bigtext">' + e + '</li>').join('') + '</ul><p style="margin:8px 0 0">' + esc(m.chargeEquation) + ' → the formula is electrically neutral. ' + note + '</p></div>';
+    setViz(body, legend, c => { const r = drawScene(actors, fl, fl.length ? progress(c) : 1, c, { labels: true }); return { svg: sceneSVG(W, H, r.svg) }; }, steps + GLOSS);
+    $('#detail').innerHTML = 'Electrons move from the metal (cation) to the non-metal (anion).';
+    return;
+  }
+  body.innerHTML = '<div class="panel"><h3>No ions are formed</h3><p style="margin:0">' + m.formula + ' is held together by <b>covalent bonds</b>: atoms share electrons instead of transferring them. See the <b>Bonding</b> tab for the electron-sharing animation.</p></div>' + GLOSS;
+  state.renderer = null;
+  $('#detail').innerHTML = '';
+}
+const signed2 = q => C.signed(q);
+
+/* ============ tab: geometry ============ */
+function tabGeometry(m, body) {
+  state.renderer = null; state.cv = null;
+  let L = null, g = null, title = '';
+  if (m.kind === 'molecule' || m.kind === 'polyion') { L = m.lewis; g = m.geometry; }
+  else if (m.kind === 'ionic') { const ps = m.cations.concat(m.anions).filter(i => i.type === 'poly' && i.lewis); const p = ps[state.ionSel] || ps[0]; if (p) { L = p.lewis; g = p.geometry; title = p.label; } }
+  if (!L || !g) {
+    body.innerHTML = '<div class="panel"><h3>Molecular geometry</h3><p style="margin:0">' + (m.kind === 'atom' || m.kind === 'ion' ? 'A single atom or monatomic ion has no molecular geometry. Enter a molecule such as H2O or CH4.' : m.kind === 'ionic' ? m.formula + ' is an ionic lattice; only its polyatomic ions have a shape, and none could be generated here.' : 'Not available: ' + esc(m.lewisError || '')) + '</p></div>';
+    return;
+  }
+  const rows = g.custom ? [['Geometry', g.name], ['Bond angles', g.angleText]] : [['Central atom', L.atoms[g.central].sym], ['Electron domains', g.sn], ['Bonding pairs (atoms attached)', g.bonded], ['Lone pairs on central atom', g.lp], ['Electron-domain geometry', g.electronGeometry], ['Molecular geometry', '<b>' + g.name + '</b>'], ['Approx. bond angle', g.angleText]];
+  rows.push(['Overall polarity', g.polar ? 'polar (bond dipoles do not cancel)' : 'nonpolar (bond dipoles cancel or bonds are nonpolar)']);
+  const ps = m.kind === 'ionic' ? m.cations.concat(m.anions).filter(i => i.type === 'poly' && i.lewis) : [];
+  const sel = ps.length > 1 ? '<div class="ctl">' + ps.map((p, i) => '<button class="pill" data-ps="' + i + '" aria-pressed="' + (i === state.ionSel) + '">' + p.label + '</button>').join('') + '</div>' : '';
+  const mol = make3D(L, g), r3 = state.r3;
+  body.innerHTML = (title ? '<div class="panel"><h3>Shape of ' + title + '</h3></div>' : '') + sel + '<canvas class="three" id="cv3" width="960" height="600" aria-label="3D molecule: drag to rotate, scroll to zoom"></canvas>' +
+    '<div class="ctl"><button class="btn sm" id="r3reset">↻ Reset view</button><label><input type="checkbox" id="r3lab" ' + (r3.labels ? 'checked' : '') + '> Labels</label><label><input type="checkbox" id="r3multi" ' + (r3.multi ? 'checked' : '') + '> Show double/triple bonds</label><label><input type="checkbox" id="r3lp" ' + (r3.lp ? 'checked' : '') + '> Lone pairs</label><label><input type="checkbox" id="r3auto" ' + (r3.auto ? 'checked' : '') + '> Auto-rotate</label></div>' +
+    '<div class="panel"><h3>VSEPR summary</h3>' + '<table>' + rows.map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table><p style="margin:8px 0 0;color:#9fb0da;font-size:.88rem">VSEPR: electron domains (bonds and lone pairs) repel and spread as far apart as possible; lone pairs squeeze bond angles. Angles are typical values.</p></div>';
+  const cv = $('#cv3'); state.cv = { cv, mol }; state.dirty3 = true;
+  const ptrs = new Map(); let lastD = 0;
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; r3.dragging = true; };
+  cv.onpointerup = cv.onpointercancel = e => { ptrs.delete(e.pointerId); cv.style.cursor = 'grab'; if (!ptrs.size) r3.dragging = false; lastD = 0; };
+  cv.onpointermove = e => {
+    if (!ptrs.has(e.pointerId)) return; const p = ptrs.get(e.pointerId);
+    if (ptrs.size === 1) { r3.yaw += (e.clientX - p.x) * 0.01; r3.pitch = clamp(r3.pitch + (e.clientY - p.y) * 0.01, -1.4, 1.4); }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastD) r3.zoom = clamp(r3.zoom * d / lastD, 0.4, 3); lastD = d; }
+  };
+  cv.onwheel = e => { e.preventDefault(); r3.zoom = clamp(r3.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.4, 3); };
+  $('#r3reset').onclick = () => { Object.assign(r3, { yaw: 0.6, pitch: 0.3, zoom: 1 }); };
+  [['r3lab', 'labels'], ['r3multi', 'multi'], ['r3lp', 'lp'], ['r3auto', 'auto']].forEach(([id, k]) => $('#' + id).onchange = e => { r3[k] = e.target.checked; });
+  body.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { state.ionSel = +b.dataset.ps; tabGeometry(m, body); });
+  $('#detail').innerHTML = 'Drag to rotate · scroll or pinch to zoom · cyan lobes are lone pairs.';
+}
+
+/* ============ tab: data ============ */
+function valenceCalc(m) {
+  if (!m.elementCounts || m.valenceTotal === null) return '';
+  const rows = m.elementCounts.map(e => e.sym + ' = ' + e.valence + ' valence electron' + (e.valence === 1 ? '' : 's') + (e.count > 1 ? ' × ' + e.count + ' = ' + e.valence * e.count : '')).join('<br>');
+  return '<div class="panel"><h3>Valence electron count</h3><p style="margin:0" class="bigtext">' + rows + (m.charge ? '<br>charge ' + C.signed(m.charge) + ' → ' + (m.charge > 0 ? 'remove ' + m.charge : 'add ' + (-m.charge)) + ' electron' + (Math.abs(m.charge) > 1 ? 's' : '') : '') + '<br><b>Total = ' + (m.valenceNet !== undefined ? m.valenceNet : m.valenceTotal) + ' valence electrons</b></p>' + (m.kind === 'ionic' ? '<p style="margin:6px 0 0;color:#b9c6e8">In an ionic compound these electrons are transferred rather than shared.</p>' : '') + '</div>';
+}
+function tabData(m, body) {
+  state.renderer = null; let h = '';
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const e = m.el, ox = m.oxStates.map(C.signed).join(', ') || 'not well characterised';
+    h = '<div class="panel"><h3>Periodic-table data</h3><table>' + [['Atomic number', e.Z], ['Symbol', e.symbol], ['Name', e.name], ['Atomic mass', e.mass + ' u'], ['Period', e.period], ['Group', e.group === null ? 'f-block (lanthanide/actinide series)' : e.group], ['Block', e.block], ['Classification', e.type + ' — ' + e.category], ['Electronegativity (Pauling)', e.en === null ? 'not available / not assigned' : e.en], ['Electron configuration', m.neutral.config.full], ['Shell distribution', m.neutral.shells.join(', ')], ['Valence electrons', m.valence.text], ['Common valency', valencyText(m)], ['Oxidation states', ox], ['Common ion charges', m.commonIons.length ? m.commonIons.map(q => e.symbol + C.chargeText(q)).join(', ') : 'none (forms covalent bonds)'], ['Typical bonding behaviour', e.bonding]].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table></div>';
+    if (m.valence.note) h += '<div class="panel"><h3>Valence electrons — important</h3><p style="margin:0">' + m.valence.note + '</p></div>';
+    h += '<div class="panel"><h3>Valency vs oxidation state</h3><p style="margin:0"><b>Valency</b> is the combining capacity (how many bonds / how many H-atom equivalents). An <b>oxidation state</b> is a signed bookkeeping charge assuming all bonds are ionic. Valency of oxygen is 2; its oxidation state is usually −2. <b>Formal charge</b> and <b>ionic charge</b> are different again.</p></div>';
+  } else {
+    h = '<div class="panel"><h3>Composition of ' + m.formula + '</h3><table><tr><th>Element</th><th>Atoms</th><th>Valence e⁻ each</th><th>Subtotal</th><th>Atomic mass</th></tr>' + m.elementCounts.map(e => '<tr><td>' + e.el.name + ' (' + e.sym + ')</td><td>' + e.count + '</td><td>' + (e.valence === null ? '—' : e.valence) + '</td><td>' + (e.valence === null ? '—' : e.valence * e.count) + '</td><td>' + e.el.mass + '</td></tr>').join('') + '</table>' +
+      '<table style="margin-top:10px">' + [['Total atoms', m.nAtoms], ['Molar mass', m.molarMass.toFixed(2) + ' g/mol'], ['Total valence electrons', m.valenceNet !== undefined ? m.valenceNet : m.valenceTotal], ['Total electrons', m.totalElectrons], ['Net charge', m.charge ? C.signed(m.charge) : '0 (neutral)']].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table></div>' + valenceCalc(m);
+    const oxd = m.oxNumbers && m.lewis ? m.lewis.atoms.map((a, i) => a.sym + ': ' + C.signed(m.oxNumbers[i])) : m.kind === 'ionic' ? Object.keys(m.oxByElement).map(k => k + ': ' + C.signed(m.oxByElement[k])) : [];
+    if (oxd.length) h += '<div class="panel"><h3>Oxidation numbers</h3><p style="margin:0">' + [...new Set(oxd)].join(' · ') + '</p></div>';
+  }
+  body.innerHTML = h;
+  $('#detail').innerHTML = '';
+}
+function valencyText(m) { const v = m.valency; return (v.primary.join(' or ') || '—') + (v.other.length ? ' (also ' + v.other.join(', ') + ')' : ''); }
+
+/* ============ side panels ============ */
+const TABS = [['bohr', 'Bohr Shells'], ['orbital', 'Orbital Configuration'], ['lewis', 'Lewis Structure'], ['bonding', 'Bonding'], ['ion', 'Ion Formation'], ['geometry', 'Molecular Geometry'], ['data', 'Data']];
+function renderFacts(m) {
+  let h = '<h2>' + (m.kind === 'atom' || m.kind === 'ion' ? 'Atomic information' : 'Substance information') + '</h2>';
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    const sp = m.species, e = m.el, A = state.mass === null ? m.massNumber : state.mass, nn = A - e.Z;
+    const rows = [['Element', e.name], ['Symbol', e.symbol + (m.charge ? C.chargeText(m.charge) : '')], ['Atomic number', e.Z], ['Protons', sp.protons],
+      ['Neutrons', (nn >= 0 ? nn : '—') + ' <small>(A = <input class="massin" id="massA" type="number" min="' + e.Z + '" max="320" value="' + A + '" aria-label="Mass number of isotope">)</small>'],
+      ['Electrons', sp.electrons]];
+    if (m.kind === 'ion') rows.push(['Charge', C.signed(m.charge) + ' <span class="tag ' + (m.charge > 0 ? 'pos' : 'neg') + '">' + sp.type.toLowerCase() + '</span>']);
+    rows.push(['Configuration', sp.config.full], ['Shells', sp.shells.join(', ') || '—']);
+    if (m.kind === 'atom') {
+      rows.push(['Valence electrons', m.valence.main ? m.valence.count : '<span title="See Data tab">variable</span>']);
+      rows.push(['Common ion', m.commonIons.length ? m.commonIons.map(q => e.symbol + C.chargeText(q)).join(', ') : 'none']);
+      rows.push(['Valency', valencyText(m)]);
+      rows.push(['Oxidation states', m.oxStates.map(C.signed).join(', ') || '—']);
+    } else {
+      rows.push(['Outer shell electrons', sp.outer]);
+      rows.push(['Same electrons as', sp.isoelectronic || '—']);
+      rows.push(['Ion type', sp.type]);
+    }
+    rows.push(['Classification', e.category]);
+    h += kv(rows) + '<div class="fnote">' + (m.valence.main || m.kind === 'ion' ? '' : m.valence.note + '<br>') + '<b>Valency</b> (combining capacity) and <b>oxidation state</b> (signed bookkeeping charge) are different ideas.' + (m.notes.length ? '<br>' + m.notes.map(esc).join('<br>') : '') + '</div>';
+  } else if (m.kind === 'ionic') {
+    h += kv([['Formula', m.formula], ['Type', 'Ionic compound (formula unit)'], ['Ions', m.cations.concat(m.anions).map(i => (i.count > 1 ? i.count + ' × ' : '') + i.label).join(', ')], ['Ratio cation : anion', m.ratio.join(' : ')], ['Charge balance', esc(m.chargeEquation)], ['Electrons transferred', m.transferred], ['Total atoms', m.nAtoms], ['Valence electrons (neutral atoms)', m.valenceTotal], ['Bond type', m.bondLabel], ['Molar mass', m.molarMass.toFixed(2) + ' g/mol']]) + '<div class="fnote">' + (m.notes.length ? m.notes.map(esc).join('<br>') : 'Ionic compounds form lattices; they are not made of discrete molecules.') + '</div>';
+  } else {
+    const rows = [['Formula', m.formula], ['Type', m.homonuclear && m.nAtoms === 2 ? 'Diatomic molecule' : m.title], ['Total atoms', m.nAtoms], ['Valence electrons', m.valenceNet === null ? '—' : m.valenceNet], ['Total electrons', m.totalElectrons], ['Net charge', m.charge ? C.signed(m.charge) : '0']];
+    if (m.lewis) rows.push(['Bond type', m.bondType.label], ['Shared pairs (bonds)', m.bondPairs], ['Lone pairs', m.lonePairs], ['Shape', m.geometry.name + (m.geometry.angleText && !/^—/.test(m.geometry.angleText) ? ' (' + m.geometry.angleText + ')' : '')], ['Polarity', m.geometry.polar ? 'polar' : 'nonpolar']);
+    rows.push(['Molar mass', m.molarMass.toFixed(2) + ' g/mol']);
+    h += kv(rows) + '<div class="fnote">' + (m.notice ? esc(m.notice) + '<br>' : '') + (m.notes.length ? m.notes.map(esc).join('<br>') : '') + '</div>';
+  }
+  $('#facts').innerHTML = h; $('#facts').className = 'card facts';
+  const mi = $('#massA'); if (mi) mi.onchange = () => { state.mass = clamp(parseInt(mi.value, 10) || m.massNumber, m.Z, 320); renderFacts(m); };
+}
+function renderEq(m) {
+  let h = '<h2>Equation &amp; bond summary</h2>';
+  if (m.kind === 'atom' || m.kind === 'ion') h += (m.equations.length ? '<p style="margin:0 0 4px;color:#5a6785">' + m.eqLabel + '</p>' + m.equations.map(e => '<div class="eqline">' + e + '</div>').join('') : '<p>No common ion formation.</p>') + '<p style="margin:6px 0 0">Protons: ' + m.species.protons + ' (+) · Electrons: ' + m.species.electrons + ' (−) · Charge: ' + (m.charge ? C.signed(m.charge) : '0') + '</p>';
+  else if (m.kind === 'ionic') h += m.equations.map(e => '<div class="eqline">' + e + '</div>').join('') + '<p style="margin:6px 0 0">Charge balance: ' + esc(m.chargeEquation) + '</p>';
+  else if (m.summary && m.summary.length) h += '<div class="eqline">' + fmtF(m.summary[0]).replace(/ → ([A-Za-z0-9₀-₉⁺⁻()]+)$/, ' → <b>$1</b>') + '</div><ul class="list">' + m.summary.slice(1).map(s => '<li>' + fmtF(s) + '</li>').join('') + '</ul>';
+  else h += '<p>' + esc(m.notice || '') + '</p>';
+  $('#eqCard').innerHTML = h;
+}
+function renderExpl(m) { $('#explCard').innerHTML = '<h2>Explanation</h2><p style="margin:0">' + esc(m.explanation || '') + '</p>'; }
+function renderValid(m) {
+  const v = m.validation;
+  $('#validCard').innerHTML = '<h2>Chemistry validation ' + (v.ok ? '<span class="ok">— all checks passed</span>' : '<span style="color:var(--bad)">— problem found</span>') + '</h2><ul class="chk">' + v.checks.map(c => '<li class="' + (c.ok ? '' : 'no') + '"><b>' + (c.ok ? '✓' : '✗') + '</b> ' + esc(c.label) + '<small>' + esc(c.detail) + '</small></li>').join('') + '</ul>';
+}
+/* teacher mode */
+function teacherAnswers(m) {
+  const A = [];
+  if (m.kind === 'atom' || m.kind === 'ion') {
+    A.push(['Electron configuration', m.species.config.full], ['Shell distribution', m.species.shells.join(', ')], ['Valence electrons', m.kind === 'atom' ? m.valence.text : String(m.species.outer) + ' in outer shell']);
+    A.push(['Valency', valencyText(m)], ['Ion formation', m.equations[0] || 'none'], ['Classification', m.el.category]);
+  } else if (m.kind === 'ionic') {
+    A.push(['Ions formed', m.cations.concat(m.anions).map(i => (i.count > 1 ? i.count + ' ' : '') + i.label).join(' + ')], ['Electron transfer', m.transferred + ' e⁻ per formula unit'], ['Charge balance', m.chargeEquation], ['Bond type', m.bondLabel]);
+    m.cations.concat(m.anions).filter(i => i.type === 'mono').forEach(i => A.push(['Configuration of ' + i.label, i.species.config.full + ' (' + i.species.shells.join(',') + ')']));
+  } else {
+    A.push(['Total valence electrons', String(m.valenceNet)]);
+    if (m.lewis) {
+      const L = m.lewis;
+      A.push(['Lewis structure', L.bonds.map(b => L.atoms[b.a].sym + ['', '–', '=', '≡'][b.order] + L.atoms[b.b].sym).join(', ') + '; lone pairs: ' + L.atoms.filter(a => a.lp).map(a => a.sym + ' ' + a.lp).join(', ')],
+        ['Bond type', m.bondType.label], ['Bond count', m.bondCount + ' bonds (' + m.bondPairs + ' shared pairs)'], ['Lone pairs', String(m.lonePairs)],
+        ['Formal charges', L.atoms.some(a => a.fc) ? L.atoms.filter(a => a.fc).map(a => a.sym + ' ' + C.signed(a.fc)).join(', ') : 'all zero'],
+        ['Molecular geometry', m.geometry.name], ['Bond angle', m.geometry.angleText], ['Polarity', m.geometry.polar ? 'polar' : 'nonpolar']);
+    } else A.push(['Lewis structure', 'not available for this compound yet']);
+  }
+  return A;
+}
+function renderTeacher(m) {
+  const card = $('#teacherCard'); card.hidden = !state.teacher; if (!state.teacher) return;
+  card.innerHTML = '<h2>Teacher mode — answer sheet</h2><div class="row"><button class="btn sm" id="tHide">' + (state.hide ? 'Reveal all answers' : 'Hide answers') + '</button><span style="color:#5a6785;align-self:center">Tap a blurred answer to reveal just that one.</span></div><div class="answers" style="margin-top:10px">' +
+    teacherAnswers(m).map(a => '<div class="a"><small>' + esc(a[0]) + '</small><div class="ans' + (state.hide ? ' hidden' : '') + '">' + fmtF(String(a[1])) + '</div></div>').join('') + '</div>';
+  $('#tHide').onclick = () => { state.hide = !state.hide; renderTeacher(m); };
+  card.querySelectorAll('.ans').forEach(a => a.onclick = () => a.classList.toggle('hidden'));
+}
+/* quiz mode */
+const QZ_ATOMS = ['H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca'];
+const QZ_IONIC = [['Na+', 'Cl-'], 'NaCl', 'MgCl2', 'CaCl2', 'MgO', 'KBr', 'Na2O'], QZ_MOL = ['H2O', 'CO2', 'NH3', 'CH4', 'O2', 'N2', 'HCl', 'H2', 'Cl2', 'SO2'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function makeQuestion() {
+  const t = Math.floor(Math.random() * 9), sym = pick(QZ_ATOMS), a = C.analyze(sym), e = a.el;
+  switch (t) {
+    case 0: return { q: 'What is the electronic configuration of ' + e.name.toLowerCase() + ' (' + sym + ')?', a: a.species.config.full + '  (shells: ' + a.species.shells.join(',') + ')' };
+    case 1: { const s = pick(QZ_ATOMS.filter(x => C.analyze(x).valence.main)), b = C.analyze(s); return { q: 'How many valence electrons does ' + b.el.name.toLowerCase() + ' have?', a: b.valence.count + ' (outer shell of ' + b.species.shells.join(',') + ')' }; }
+    case 2: { const s = pick(['Li', 'Na', 'K', 'Mg', 'Ca', 'Al', 'O', 'S', 'F', 'Cl']), b = C.analyze(s), q = b.commonIons[0]; return { q: 'Which ion does ' + b.el.name.toLowerCase() + ' form?', a: b.el.symbol + C.chargeText(q) + ' — it ' + (q > 0 ? 'loses ' + q : 'gains ' + (-q)) + ' electron' + (Math.abs(q) > 1 ? 's' : '') + ' to reach ' + C.speciesData(b.Z, q).shells.join(',') + '.' }; }
+    case 3: { const s = pick([['Mg', 2], ['Na', 1], ['Ca', 2], ['Al', 3], ['Cl', -1], ['O', -2], ['F', -1], ['S', -2]]), b = C.analyze(s[0]), sp = C.speciesData(b.Z, s[1]); return { q: 'How many electrons does ' + sp.label + ' contain?', a: sp.electrons + ' (' + b.Z + ' protons ' + (s[1] > 0 ? '− ' + s[1] : '+ ' + (-s[1])) + ')' }; }
+    case 4: { const f = pick(['NaCl', 'MgCl2', 'CaCl2', 'H2O', 'CO2', 'O2', 'N2', 'HCl', 'CH4', 'KBr']), b = C.analyze(f); return { q: 'What type of bond is present in ' + fmtF(f) + '?', a: b.kind === 'ionic' ? 'Ionic — electrons are transferred' : b.bondType.label + ' — electrons are shared' }; }
+    case 5: { const f = pick(QZ_MOL), b = C.analyze(f); return { q: 'How many valence electrons are present in ' + fmtF(f) + '?', a: String(b.valenceNet) }; }
+    case 6: { const f = pick(['H2O', 'NH3', 'HCl', 'CO2', 'H2S']), b = C.analyze(f), c = b.lewis.atoms[b.lewis.central]; return { q: 'How many lone pairs are present on the ' + C.BY_SYMBOL[c.sym].name.toLowerCase() + ' atom in ' + fmtF(f) + '?', a: String(c.lp) }; }
+    case 7: { const s = pick([['Na', 'sodium'], ['Mg', 'magnesium'], ['K', 'potassium'], ['Ca', 'calcium']]), b = C.analyze(s[0]); return { q: 'Why does ' + s[1] + ' become ' + b.el.symbol + C.chargeText(b.commonIons[0]) + '?', a: b.explanation }; }
+    default: return { q: 'What is the shell distribution (K, L, M…) of ' + e.name.toLowerCase() + '?', a: a.species.shells.join(', ') };
+  }
+}
+function renderQuiz() {
+  const c = $('#quizCard'); c.hidden = !state.quiz; if (!state.quiz) return;
+  if (!state.quizItem) state.quizItem = makeQuestion();
+  c.innerHTML = '<h2>Quiz mode</h2><div class="q">' + esc(state.quizItem.q) + '</div><div id="qa" class="ansbox" hidden>' + fmtF(esc(state.quizItem.a)) + '</div><div class="row"><button class="btn primary" style="min-height:44px;padding:0 20px;font-size:1rem" id="qReveal">Reveal Answer</button><button class="btn" id="qNext">Next question</button></div>';
+  $('#qReveal').onclick = () => { $('#qa').hidden = false; };
+  $('#qNext').onclick = () => { state.quizItem = makeQuestion(); renderQuiz(); };
+}
+
+/* ============ orchestration ============ */
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(t => '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + '</button>').join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; state.clock = 0; state.playing = !reduced; if (reduced) state.clock = DUR; renderTabs(); renderTab(); });
+}
+function renderTab() {
+  const m = state.model; if (!m) return;
+  state.renderer = null; state.cv = null;
+  $('#controls').style.display = ['bohr', 'ion', 'bonding'].indexOf(state.tab) >= 0 ? 'flex' : 'none';
+  const body = $('#stageBody');
+  ({ bohr: tabBohr, orbital: tabOrbital, lewis: tabLewis, bonding: tabBonding, ion: tabIon, geometry: tabGeometry, data: tabData })[state.tab](m, body);
+  state.dirty = true;
+}
+function showMessage(txt, err) { const el = $('#msg'); el.hidden = !txt; el.className = 'msg' + (err ? ' err' : ''); el.textContent = txt || ''; }
+function visualize(input, keepTab) {
+  const m = C.analyze(input);
+  if (m.error) { showMessage(m.error, true); if (!m.partial) { $('#result').hidden = true; state.model = null; } else if (!state.model) $('#result').hidden = true; return; }
+  showMessage(m.notice || '', false);
+  state.model = m; state.mass = null; state.ionPick = null; state.latt = 'unit'; state.ionSel = 0; state.clock = reduced ? DUR : 0; state.playing = !reduced;
+  $('#q').value = input;
+  const defaultTab = (m.kind === 'ionic') ? 'ion' : 'bohr';
+  if (!keepTab) state.tab = (m.kind === 'atom' || m.kind === 'ion') ? 'bohr' : defaultTab === 'ion' ? 'ion' : 'lewis';
+  if ((m.kind === 'molecule' || m.kind === 'polyion') && !m.lewis && state.tab === 'lewis') state.tab = 'bohr';
+  $('#result').hidden = false;
+  $('#specTitle').innerHTML = esc(m.title) + ' — <span style="font-weight:400">' + (m.kind === 'atom' || m.kind === 'ion' ? m.display : m.formula) + '</span>';
+  $('#specSub').textContent = m.kind === 'atom' ? m.el.category + ' · Z = ' + m.Z : m.kind === 'ion' ? (m.charge > 0 ? 'Cation' : 'Anion') + ' of ' + m.el.name.toLowerCase() + ' · charge ' + C.signed(m.charge) : m.kind === 'ionic' ? 'Formula unit of an ionic compound' : (m.charge ? 'Polyatomic ion, charge ' + C.signed(m.charge) : m.partial ? 'Partially recognised' : 'Covalent ' + (m.homonuclear && m.nAtoms === 2 ? 'diatomic molecule' : 'molecule'));
+  renderTabs(); renderFacts(m); renderEq(m); renderExpl(m); renderValid(m); renderTeacher(m); renderTab();
+  try { history.replaceState(null, '', '#' + encodeURIComponent(input)); } catch (e) { /* file:// may block */ }
+}
+
+/* ============ click details on the Bohr diagram ============ */
+function svgPoint(svg, ev) { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = svg.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : null; }
+function onStageClick(ev) {
+  const m = state.model; if (!m || state.tab !== 'bohr' || !state.hits || !(m.kind === 'atom' || m.kind === 'ion')) return;
+  const svg = $('#viz') && $('#viz').querySelector('svg'); if (!svg || !ev.target.closest('#viz')) return;
+  const p = svgPoint(svg, ev); if (!p) return;
+  let best = null, bd = 1e9; state.hits.forEach(h => { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < h.r && d < bd) { bd = d; best = h; } });
+  const sp = m.species, det = $('#detail');
+  if (best) {
+    const lab = C.shellLabels(sp.occ, best.n + 1)[best.s] || '—';
+    det.innerHTML = '<b>Electron</b> · Charge: −1 · Shell: ' + SHELL_NAME(best.n + 1) + ' · Orbital: ' + lab + ' · Energy level: n = ' + (best.n + 1) + '<br><small>Electrons in the same shell are not literally orbiting at fixed spots; the orbital label comes from the electron configuration.</small>';
+    return;
+  }
+  let sh = null, sd = 7; (state.shellHits || []).forEach(s => { const d = Math.abs(Math.hypot(s.cx - p.x, s.cy - p.y) - s.r); if (d < sd) { sd = d; sh = s; } });
+  if (sh) {
+    const n = sh.n + 1, subs = sp.config.subs.filter(k => +k[0] === n).map(k => k + C.sup(sp.occ[k])).join(' ');
+    det.innerHTML = '<b>' + SHELL_NAME(n) + ' shell</b> · Principal energy level: n = ' + n + ' · Electrons present: ' + sp.shells[sh.n] + ' · Maximum theoretical capacity: ' + 2 * n * n + ' (2n²) · Subshells: ' + (subs || '—') + '<br><small>Shell diagrams are a simplified model; real electrons occupy orbitals (probability clouds), not fixed circles.</small>';
+  }
+}
+
+/* ============ search / autocomplete ============ */
+const INDEX = [];
+E.forEach(e => {
+  INDEX.push({ label: e.name + ' (' + e.symbol + ')', value: e.symbol, keys: [e.name.toLowerCase(), e.symbol.toLowerCase(), String(e.Z)], tag: 'Z = ' + e.Z, rank: 0 });
+  C.commonIons(e.Z).forEach(q => INDEX.push({ label: e.name + ' ion (' + e.symbol + C.chargeText(q) + ')', value: e.symbol + (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-'), keys: [e.name.toLowerCase() + ' ion', e.symbol.toLowerCase() + (q > 0 ? '+' : '-')], tag: 'ion', rank: 2 }));
+});
+Object.keys(C.COMPOUND_NAMES).forEach(n => INDEX.push({ label: n.charAt(0).toUpperCase() + n.slice(1) + ' (' + fmtF(C.COMPOUND_NAMES[n]).replace(/ /g, '') + ')', value: C.COMPOUND_NAMES[n], keys: [n], tag: 'compound', rank: 1 }));
+function suggest(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const out = [];
+  INDEX.forEach(it => { let s = -1; it.keys.forEach(k => { if (k === q) s = Math.max(s, 100); else if (k.startsWith(q)) s = Math.max(s, 60 - k.length * 0.1); else if (q.length >= 3 && k.split(' ').some(w => w.startsWith(q))) s = Math.max(s, 30); }); if (s > 0) out.push({ it, s: s - it.rank }); });
+  return out.sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.it);
+}
+let sugItems = [], sugSel = -1;
+function renderSuggest() {
+  const ul = $('#suggest'); if (!sugItems.length) { ul.hidden = true; return; }
+  ul.hidden = false;
+  ul.innerHTML = sugItems.map((s, i) => '<li role="option" data-i="' + i + '" aria-selected="' + (i === sugSel) + '"><span>' + s.label + '</span><small>' + s.tag + '</small></li>').join('');
+  ul.querySelectorAll('li').forEach(li => li.onmousedown = e => { e.preventDefault(); choose(+li.dataset.i); });
+}
+function choose(i) { const it = sugItems[i]; sugItems = []; renderSuggest(); visualize(it.value); }
+
+/* ============ animation loop ============ */
+let lastTs = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  if (state.playing) state.clock += dt * state.speed;
+  if (state.renderer && (state.playing || state.dirty)) {
+    const host = $('#viz');
+    if (host) { const r = state.renderer(state.clock); host.innerHTML = r.svg; state.hits = r.hits || null; state.shellHits = r.shellHits || null; }
+    state.dirty = false;
+  }
+  if (state.cv) {
+    const r3 = state.r3;
+    if (r3.auto && !r3.dragging && state.playing) r3.yaw += dt * 0.5 * state.speed;
+    if (state.playing || state.dirty3 || r3.dragging || !r3.auto) { draw3D(state.cv.cv, state.cv.mol, r3); }
+    state.dirty3 = false;
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============ init ============ */
+function init() {
+  $('#chips').innerHTML = EXAMPLE_CHIPS.map(c => '<button type="button" class="chip" data-ex="' + c + '">' + fmtF(c) + '</button>').join('');
+  $('#examples').innerHTML = '<option value="">Choose…</option>' + Object.keys(EXAMPLE_GROUPS).map(g => '<optgroup label="' + g + '">' + EXAMPLE_GROUPS[g].map(x => '<option value="' + x + '">' + x + '</option>').join('') + '</optgroup>').join('');
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) { visualize(b.dataset.ex); } const cd = e.target.closest('.tips code'); if (cd) visualize(cd.textContent); });
+  $('#examples').onchange = e => { if (e.target.value) { visualize(e.target.value); e.target.value = ''; } };
+  $('#searchForm').onsubmit = e => { e.preventDefault(); sugItems = []; renderSuggest(); visualize($('#q').value); };
+  $('#q').oninput = e => { sugItems = suggest(e.target.value); sugSel = -1; renderSuggest(); };
+  $('#q').onkeydown = e => {
+    if (!sugItems.length) return;
+    if (e.key === 'ArrowDown') { sugSel = (sugSel + 1) % sugItems.length; renderSuggest(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sugSel = (sugSel - 1 + sugItems.length) % sugItems.length; renderSuggest(); e.preventDefault(); }
+    else if (e.key === 'Enter' && sugSel >= 0) { choose(sugSel); e.preventDefault(); }
+    else if (e.key === 'Escape') { sugItems = []; renderSuggest(); }
+  };
+  $('#q').onblur = () => setTimeout(() => { sugItems = []; renderSuggest(); }, 120);
+  $('#bPlay').onclick = () => { if (state.clock >= DUR + 0.5 && ['ion', 'bonding'].indexOf(state.tab) >= 0 && state.clock > DUR * 3) state.clock = 0; state.playing = true; };
+  $('#bPause').onclick = () => { state.playing = false; };
+  $('#bReset').onclick = () => { state.clock = 0; state.playing = true; state.dirty = true; };
+  $('#speed').oninput = e => { state.speed = +e.target.value; $('#speedLbl').textContent = state.speed <= 0.5 ? 'Slow' : state.speed >= 1.5 ? 'Fast' : 'Normal'; };
+  $('#teacherBtn').onclick = e => { state.teacher = !state.teacher; e.currentTarget.setAttribute('aria-pressed', state.teacher); if (state.model) renderTeacher(state.model); };
+  $('#quizBtn').onclick = e => { state.quiz = !state.quiz; state.quizItem = null; e.currentTarget.setAttribute('aria-pressed', state.quiz); renderQuiz(); };
+  $('#stageBody').addEventListener('click', onStageClick);
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  visualize(h || 'Na');
+  requestAnimationFrame(loop);
+}
+window.__chemUI = { visualize, state, setTab: t => { state.tab = t; renderTabs(); renderTab(); } };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+</body>
+</html>
